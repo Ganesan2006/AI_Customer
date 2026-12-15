@@ -1,11 +1,15 @@
 """Live LLM query rewriting for hybrid search."""
 
+import logging
 from dataclasses import dataclass
 
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 
 from ..config import settings
+from ..resilience import retry_sync
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -24,12 +28,24 @@ class QueryRewriter:
             if not settings.groq_api_key or "your_" in settings.groq_api_key.lower() or "..." in settings.groq_api_key:
                 raise RuntimeError("GROQ_API_KEY is required because LLM_PROVIDER=groq")
             from langchain_groq import ChatGroq
-            model = ChatGroq(model=settings.groq_vlm_model, temperature=0, api_key=settings.groq_api_key)
+            model = ChatGroq(
+                model=settings.groq_vlm_model,
+                temperature=0,
+                api_key=settings.groq_api_key,
+                timeout=settings.request_timeout,
+                max_retries=0,
+            )
         elif settings.llm_provider == "openai":
             if not settings.openai_api_key or "your_" in settings.openai_api_key.lower() or "..." in settings.openai_api_key:
                 raise RuntimeError("OPENAI_API_KEY is required because LLM_PROVIDER=openai")
             from langchain_openai import ChatOpenAI
-            model = ChatOpenAI(model=settings.openai_model_name, temperature=0, api_key=settings.openai_api_key)
+            model = ChatOpenAI(
+                model=settings.openai_model_name,
+                temperature=0,
+                api_key=settings.openai_api_key,
+                timeout=settings.request_timeout,
+                max_retries=0,
+            )
         else:
             raise RuntimeError(f"Unsupported LLM_PROVIDER '{settings.llm_provider}'")
         self._chain = prompt | model | StrOutputParser()
@@ -38,7 +54,12 @@ class QueryRewriter:
         cleaned = query.strip()
         if not cleaned:
             raise ValueError("Cannot rewrite an empty search query")
-        rewritten = self._chain.invoke({"question": cleaned}).strip()
+        rewritten = retry_sync(
+            lambda: self._chain.invoke({"question": cleaned}).strip(),
+            operation="RAG QueryRewriter",
+            max_attempts=settings.max_retries,
+            logger=logger,
+        )
         if not rewritten:
             raise RuntimeError("The configured LLM returned an empty rewritten query")
         return RewrittenQuery(original_query=cleaned, rewritten_query=rewritten)

@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import List
 from fastapi import APIRouter, Depends, File, UploadFile, status
 
@@ -17,6 +18,7 @@ except ImportError:
 router = APIRouter(tags=["Knowledge Base"])
 
 
+@lru_cache()
 def get_knowledge_service() -> KnowledgeService:
     return KnowledgeService()
 

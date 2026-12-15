@@ -5,8 +5,9 @@ Combines Dense (OpenAI) and Sparse (BM25) vector retrieval with alpha blending.
 Implements LangChain's BaseRetriever interface for seamless LCEL integration.
 """
 
+import logging
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from langchain_core.retrievers import BaseRetriever
 from langchain_core.documents import Document
@@ -14,8 +15,11 @@ from langchain_core.callbacks import CallbackManagerForRetrieverRun
 from pydantic import Field, ConfigDict
 
 from ..config import settings
+from ..resilience import retry_sync
 from .bm25_sparse import BM25SparseEncoder
 from .embeddings import get_dense_embedder
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -69,6 +73,7 @@ class PineconeHybridRetriever(BaseRetriever):
     _pinecone_index: Any = None
     _bm25_encoder: Optional[BM25SparseEncoder] = None
     _dense_embedder: Any = None
+    _index_provider: Optional[Callable[[], Any]] = None
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
@@ -79,6 +84,7 @@ class PineconeHybridRetriever(BaseRetriever):
         dense_embedder: Any = None,
         alpha: Optional[float] = None,
         top_k: Optional[int] = None,
+        index_provider: Optional[Callable[[], Any]] = None,
         **kwargs,
     ):
         super().__init__(
@@ -87,15 +93,20 @@ class PineconeHybridRetriever(BaseRetriever):
             **kwargs,
         )
         self._bm25_encoder = bm25_encoder or BM25SparseEncoder()
+        self._index_provider = index_provider
 
         # Initialize the configured live dense embedding model.
         if dense_embedder is not None:
             self._dense_embedder = dense_embedder
         else:
             self._dense_embedder = get_dense_embedder()
-        if pinecone_index is None:
+        if pinecone_index is None and index_provider is None:
             raise RuntimeError("A live Pinecone index is required for retrieval")
         self._pinecone_index = pinecone_index
+
+    def _reconnect_index(self, *_args) -> None:
+        if self._index_provider is not None:
+            self._pinecone_index = self._index_provider()
 
     def _get_dense_embedding(self, text: str) -> List[float]:
         return self._dense_embedder.embed_query(text)
@@ -107,26 +118,49 @@ class PineconeHybridRetriever(BaseRetriever):
         top_k: Optional[int] = None,
         filter_dict: Optional[Dict[str, Any]] = None,
     ) -> List[HybridSearchResult]:
-        """Executes Pinecone hybrid query with alpha scaling."""
+        """Executes Pinecone hybrid query with alpha scaling and empty-sparse protection."""
         chosen_alpha = self.alpha if alpha is None else alpha
         chosen_top_k = self.top_k if top_k is None else top_k
 
         # 1. Encode dense and sparse query representations
         dense_vec = self._get_dense_embedding(query)
         sparse_vec = self._bm25_encoder.encode_queries(query)
+        has_sparse = bool(sparse_vec.get("indices"))
 
-        # 2. Scale vectors based on hybrid alpha parameter
-        scaled_dense, scaled_sparse = scale_hybrid_vectors(dense_vec, sparse_vec, chosen_alpha)
+        # Pinecone rejects sparse_vector when indices is empty (e.g. stopword-only or
+        # non-Latin queries). Fall back safely to dense-only or empty result for alpha=0.
+        if not has_sparse:
+            if chosen_alpha <= 0.0:
+                logger.info("Query '%s' produced no BM25 tokens at alpha=0.0; returning empty results", query)
+                return []
+            logger.info("Query '%s' produced no BM25 tokens; using dense-only Pinecone query", query)
+            query_kwargs: Dict[str, Any] = {
+                "vector": dense_vec,
+                "top_k": chosen_top_k,
+                "include_metadata": True,
+            }
+        else:
+            scaled_dense, scaled_sparse = scale_hybrid_vectors(dense_vec, sparse_vec, chosen_alpha)
+            query_kwargs = {
+                "vector": scaled_dense,
+                "sparse_vector": scaled_sparse,
+                "top_k": chosen_top_k,
+                "include_metadata": True,
+            }
 
-        query_kwargs: Dict[str, Any] = {
-            "vector": scaled_dense,
-            "sparse_vector": scaled_sparse,
-            "top_k": chosen_top_k,
-            "include_metadata": True,
-        }
         if filter_dict:
             query_kwargs["filter"] = filter_dict
-        raw_response = self._pinecone_index.query(**query_kwargs)
+
+        if self._pinecone_index is None:
+            self._reconnect_index()
+
+        raw_response = retry_sync(
+            lambda: self._pinecone_index.query(**query_kwargs),
+            operation="Pinecone hybrid query",
+            max_attempts=settings.max_retries,
+            logger=logger,
+            on_retry=self._reconnect_index,
+        )
 
         # 4. Format results
         results = []

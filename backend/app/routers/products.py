@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import List
 from fastapi import APIRouter, Depends, status
 
@@ -11,6 +12,7 @@ except ImportError:
 router = APIRouter(tags=["Products"])
 
 
+@lru_cache()
 def get_product_service() -> ProductService:
     return ProductService()
 

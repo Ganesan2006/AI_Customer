@@ -13,6 +13,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let activeSessionId = new URLSearchParams(window.location.search).get('session_id');
   let activeSessionStatus = 'none';
+  let isSending = false;
+  let needsInitialLoad = false;
 
   function setSessionStatus(status) {
     activeSessionStatus = status || 'active';
@@ -122,6 +124,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function handleSendMessage() {
+    if (isSending) return;
     const text = msgInput.value.trim();
     if (!text) {
       showToast('Please type a message before sending.', 'warning');
@@ -129,6 +132,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    isSending = true;
     try {
       sendBtn.disabled = true;
       loadingBanner.classList.remove('hidden');
@@ -144,8 +148,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         activeSessionId = newSession.session_id;
         setSessionStatus(newSession.status || 'active');
-        renderTurnOutput(newSession.initial_turn);
-        sessionSelector.innerHTML = `<option value="${newSession.session_id}">${newSession.session_id} — ${newSession.product_name}</option>`;
+        if (newSession.initial_turn) {
+          renderTurnOutput(newSession.initial_turn);
+        }
+        const opt = document.createElement('option');
+        opt.value = newSession.session_id;
+        opt.textContent = `${newSession.session_id} — ${newSession.product_name} (active)`;
+        if (sessionSelector.options.length === 1 && !sessionSelector.options[0].value) {
+          sessionSelector.innerHTML = '';
+        }
+        sessionSelector.prepend(opt);
         sessionSelector.value = activeSessionId;
         document.getElementById('bannerSessionId').textContent = newSession.session_id;
         document.getElementById('bannerMode').textContent = newSession.interaction_mode;
@@ -164,11 +176,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       msgInput.value = '';
       const updatedMessages = await window.ApiService.getMessages(activeSessionId);
       renderMessages(updatedMessages);
-      renderTurnOutput(result.turn_output);
+      if (result.turn_output) {
+        renderTurnOutput(result.turn_output);
+      }
     } catch (err) {
       showToast(`Message failed: ${err.message}`, 'error');
       console.error('Send message error:', err);
     } finally {
+      isSending = false;
       sendBtn.disabled = activeSessionStatus !== 'active' && activeSessionStatus !== 'none';
       loadingBanner.classList.add('hidden');
     }
@@ -216,44 +231,57 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  try {
-    const sessions = await window.ApiService.getSessions();
-    if (!sessions || !sessions.length) {
+  async function initConsole() {
+    try {
+      const sessions = await window.ApiService.getSessions();
+      needsInitialLoad = false;
+      if (!sessions || !sessions.length) {
+        chatMessages.innerHTML = `
+          <div style="text-align:center; padding: 28px 16px; color: var(--text-muted);">
+            <p style="font-weight:600; margin-bottom:6px;">No Active Support Session</p>
+            <p style="font-size:0.85rem; margin-bottom:14px;">Type your support message below to instantly launch a new session, or create one in Session Configuration.</p>
+            <a href="session-config" class="btn btn-secondary btn-sm">Configure New Session</a>
+          </div>
+        `;
+        sessionSelector.innerHTML = '<option value="">No sessions available</option>';
+        return;
+      }
+
+      sessionSelector.innerHTML = '<option value="">Choose a session or start a new one</option>' + sessions.map((s) =>
+        `<option value="${escapeHTML(s.session_id)}">${escapeHTML(s.session_id)} — ${escapeHTML(s.product_name)} (${escapeHTML(s.status)})</option>`
+      ).join('');
+
+      if (!sessions.some((s) => s.session_id === activeSessionId)) activeSessionId = null;
+      const activeSession = sessions.find((s) => s.session_id === activeSessionId);
+      if (!activeSession) {
+        setSessionStatus('none');
+        sessionSelector.value = '';
+        renderMessages([]);
+        renderTurnOutput(null);
+        return;
+      }
+      setSessionStatus(activeSession?.status || 'active');
+      sessionSelector.value = activeSessionId;
+      await loadSession(activeSessionId);
+    } catch (err) {
+      needsInitialLoad = true;
+      showToast(`Could not connect to backend: ${err.message}`, 'error');
+      console.error('Init console error:', err);
       chatMessages.innerHTML = `
-        <div style="text-align:center; padding: 28px 16px; color: var(--text-muted);">
-          <p style="font-weight:600; margin-bottom:6px;">No Active Support Session</p>
-          <p style="font-size:0.85rem; margin-bottom:14px;">Type your support message below to instantly launch a new session, or create one in Session Configuration.</p>
-          <a href="session-config" class="btn btn-secondary btn-sm">Configure New Session</a>
+        <div style="text-align:center; padding: 28px 16px; color: var(--danger);">
+          <p style="font-weight:600; margin-bottom:6px;">Backend Connection Error</p>
+          <p style="font-size:0.85rem;">Waiting for FastAPI server at ${escapeHTML(window.ApiService.config.BASE_URL)} to recover...</p>
         </div>
       `;
-      sessionSelector.innerHTML = '<option value="">No sessions available</option>';
-      return;
     }
-
-    sessionSelector.innerHTML = '<option value="">Choose a session or start a new one</option>' + sessions.map((s) =>
-      `<option value="${escapeHTML(s.session_id)}">${escapeHTML(s.session_id)} — ${escapeHTML(s.product_name)} (${escapeHTML(s.status)})</option>`
-    ).join('');
-
-    if (!sessions.some((s) => s.session_id === activeSessionId)) activeSessionId = null;
-    const activeSession = sessions.find((s) => s.session_id === activeSessionId);
-    if (!activeSession) {
-      setSessionStatus('none');
-      sessionSelector.value = '';
-      renderMessages([]);
-      renderTurnOutput(null);
-      return;
-    }
-    setSessionStatus(activeSession?.status || 'active');
-    sessionSelector.value = activeSessionId;
-    await loadSession(activeSessionId);
-  } catch (err) {
-    showToast(`Could not connect to backend: ${err.message}`, 'error');
-    console.error('Init console error:', err);
-    chatMessages.innerHTML = `
-      <div style="text-align:center; padding: 28px 16px; color: var(--danger);">
-        <p style="font-weight:600; margin-bottom:6px;">Backend Connection Error</p>
-        <p style="font-size:0.85rem;">Make sure the FastAPI server is running on http://localhost:8000</p>
-      </div>
-    `;
   }
+
+  window.addEventListener('api:status-change', (ev) => {
+    const state = ev.detail && ev.detail.state;
+    if (needsInitialLoad && (state === 'live' || state === 'degraded')) {
+      initConsole();
+    }
+  });
+
+  await initConsole();
 });

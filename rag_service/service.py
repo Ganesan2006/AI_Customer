@@ -7,10 +7,13 @@ and hybrid search retrieval without blocking the FastAPI event loop.
 """
 
 import asyncio
+import logging
 import tempfile
+import threading
+import time
 import os
 from pathlib import Path
-from typing import List, Tuple, Dict, Any
+from typing import List, Tuple, Dict, Any, Optional
 
 from langchain_core.documents import Document
 
@@ -31,38 +34,66 @@ from .api.schemas import (
     StatsResponse,
 )
 
+logger = logging.getLogger("rag_service.service")
+
+
 class RAGService:
     """Core RAG service orchestrating multi-document knowledge base ingestion
 
-    and Pinecone hybrid search retrieval for FastAPI.
+    and Pinecone hybrid search retrieval for FastAPI, with automatic self-healing.
     """
 
     def __init__(self):
+        self._init_lock = threading.Lock()
+        self.ingestion: Optional[DocumentIngestionPipeline] = None
+        self.bm25_encoder: Optional[BM25SparseEncoder] = None
+        self.indexer: Optional[PineconeHybridIndexer] = None
+        self.retriever: Optional[PineconeHybridRetriever] = None
+        self.query_rewriter: Optional[QueryRewriter] = None
+        self.answer_generator: Optional[RAGChain] = None
+        self._last_init_error: Optional[str] = None
+        self._last_health_check_ts: float = 0.0
+        self._last_health_ok: bool = False
+        try:
+            self._initialize_components()
+        except Exception as exc:
+            self._last_init_error = str(exc)
+            logger.exception("RAGService startup initialization degraded; will auto-recover: %s", exc)
 
-        # 1. Document Ingestion Pipeline
-        self.ingestion = DocumentIngestionPipeline()
+    def _initialize_components(self) -> None:
+        """Initialize or re-initialize missing RAG components."""
+        with self._init_lock:
+            if self.ingestion is None:
+                self.ingestion = DocumentIngestionPipeline()
+            if self.bm25_encoder is None:
+                self.bm25_encoder = BM25SparseEncoder()
+            if self.indexer is None:
+                self.indexer = PineconeHybridIndexer(bm25_encoder=self.bm25_encoder)
+            else:
+                self.indexer.ensure_index()
+            if self.retriever is None:
+                self.retriever = PineconeHybridRetriever(
+                    pinecone_index=self.indexer.ensure_index(),
+                    bm25_encoder=self.bm25_encoder,
+                    alpha=settings.hybrid_alpha,
+                    top_k=settings.top_k,
+                    index_provider=self.indexer.ensure_index,
+                )
+            if self.query_rewriter is None:
+                self.query_rewriter = QueryRewriter()
+            if self.answer_generator is None:
+                self.answer_generator = RAGChain(retriever=self.retriever, structured=False)
+            self._last_init_error = None
 
-        # 2. BM25 Sparse Model
-        self.bm25_encoder = BM25SparseEncoder()
-
-        # 3. Pinecone Hybrid Indexer
-        self.indexer = PineconeHybridIndexer(
-            bm25_encoder=self.bm25_encoder,
-        )
-
-        # 4. Pinecone Hybrid Retriever
-        self.retriever = PineconeHybridRetriever(
-            pinecone_index=self.indexer.index,
-            bm25_encoder=self.bm25_encoder,
-            alpha=settings.hybrid_alpha,
-            top_k=settings.top_k,
-        )
-
-        # 5. Query Rewriter Engine
-        self.query_rewriter = QueryRewriter()
-
-        # Answer synthesis requires the configured live LLM.
-        self.answer_generator = RAGChain(retriever=self.retriever, structured=False)
+    def _ensure_ready(self) -> None:
+        if (
+            self.ingestion is None
+            or self.bm25_encoder is None
+            or self.indexer is None
+            or self.retriever is None
+            or self.answer_generator is None
+        ):
+            self._initialize_components()
 
     # -------------------------------------------------------------------------
     # Concurrency-safe Multi-Document Ingestion
@@ -78,6 +109,8 @@ class RAGService:
 
     def _sync_ingest_files(self, file_data: List[Tuple[str, bytes]]) -> UploadResponse:
         """Synchronous implementation executed within asyncio threadpool."""
+        self._ensure_ready()
+        assert self.ingestion is not None and self.indexer is not None
         with tempfile.TemporaryDirectory() as tmp_dir:
             tmp_path = Path(tmp_dir)
             files_meta: List[UploadFileMetadata] = []
@@ -136,14 +169,21 @@ class RAGService:
 
     def _sync_retrieve(self, request: RetrieveRequest) -> RetrieveResponse:
         """Synchronous retrieval logic executed within asyncio threadpool."""
+        self._ensure_ready()
+        assert self.retriever is not None and self.answer_generator is not None
         original_query = request.query
         alpha = request.alpha if request.alpha is not None else settings.hybrid_alpha
         top_k = request.top_k if request.top_k is not None else settings.top_k
 
-        # 1. Rewrite the query to improve Pinecone relevance if enabled
-        if request.rewrite_query:
-            rewritten_obj: RewrittenQuery = self.query_rewriter.rewrite(original_query)
-            search_query = rewritten_obj.rewritten_query or original_query
+        # 1. Rewrite the query to improve Pinecone relevance if enabled,
+        # falling back to the raw query if rewriting encounters a transient LLM error.
+        if request.rewrite_query and self.query_rewriter is not None:
+            try:
+                rewritten_obj: RewrittenQuery = self.query_rewriter.rewrite(original_query)
+                search_query = rewritten_obj.rewritten_query or original_query
+            except Exception as exc:
+                logger.warning("Query rewrite failed; using original query: %s", exc)
+                search_query = original_query
         else:
             search_query = original_query
 
@@ -189,11 +229,36 @@ class RAGService:
     # Health & Stats
     # -------------------------------------------------------------------------
 
+    def _probe_pinecone_sync(self) -> bool:
+        """Verify Pinecone index reachability and auto-recover if needed."""
+        now = time.monotonic()
+        if self._last_health_ok and (now - self._last_health_check_ts) < 10.0:
+            return True
+
+        try:
+            self._ensure_ready()
+            assert self.indexer is not None
+            index = self.indexer.ensure_index()
+            index.describe_index_stats()
+            self._last_health_ok = True
+            self._last_health_check_ts = now
+            self._last_init_error = None
+            return True
+        except Exception as exc:
+            self._last_health_ok = False
+            self._last_health_check_ts = now
+            self._last_init_error = str(exc)
+            logger.warning("RAG Pinecone health probe failed; resetting index handle: %s", exc)
+            if self.indexer is not None:
+                self.indexer.index = None
+            return False
+
     async def get_health(self) -> HealthResponse:
-        """Checks connection status to Pinecone."""
+        """Checks live connection status to Pinecone (auto-recovering on reconnect)."""
+        connected = await asyncio.to_thread(self._probe_pinecone_sync)
         return HealthResponse(
-            status="healthy",
-            pinecone_connected=True,
+            status="healthy" if connected else "degraded",
+            pinecone_connected=connected,
             index_name=settings.pinecone_index_name,
             metric="dotproduct",
         )

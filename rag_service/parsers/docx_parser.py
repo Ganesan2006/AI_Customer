@@ -27,7 +27,7 @@ class DocxParser:
 
     def parse_bytes(self, file_bytes: bytes, filename: str = "document.docx") -> List[Document]:
         """Parses raw .docx bytes extracting paragraphs and tables."""
-        text = self._extract_text_from_docx_bytes(file_bytes)
+        text = self._extract_text_from_docx_bytes(file_bytes, filename=filename)
         return [
             Document(
                 page_content=text,
@@ -40,7 +40,7 @@ class DocxParser:
             )
         ]
 
-    def _extract_text_from_docx_bytes(self, file_bytes: bytes) -> str:
+    def _extract_text_from_docx_bytes(self, file_bytes: bytes, filename: str = "document.docx") -> str:
         """Extracts text content by reading word/document.xml inside the .docx zip container."""
         try:
             with zipfile.ZipFile(io.BytesIO(file_bytes)) as docx_zip:

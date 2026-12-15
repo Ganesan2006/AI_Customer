@@ -2,11 +2,11 @@ from fastapi import APIRouter, File, UploadFile, HTTPException, status
 from pydantic import BaseModel
 
 try:
-    from backend.app.services.session_service import SessionService
-    from backend.app.services.rag_client import RAGServiceClient
+    from backend.app.routers.sessions import get_session_service
+    from backend.app.services.rag_client import get_rag_client
 except ImportError:
-    from app.services.session_service import SessionService
-    from app.services.rag_client import RAGServiceClient
+    from app.routers.sessions import get_session_service
+    from app.services.rag_client import get_rag_client
 
 router = APIRouter(tags=["Multi-Modal Defect Analysis"])
 
@@ -32,7 +32,7 @@ async def diagnose_hardware_image(
     Extracts visible text and visual descriptions from customer-uploaded product
     photos using the configured vision-language model.
     """
-    session_service = SessionService()
+    session_service = get_session_service()
     try:
         session = await session_service.get_session(session_id)
     except HTTPException:
@@ -48,7 +48,7 @@ async def diagnose_hardware_image(
     product_name = session.product_name or "Product"
 
     # Delegate to the RAG service using backend-to-service authentication.
-    rag_client = RAGServiceClient()
+    rag_client = get_rag_client()
     try:
         diagnosis = await rag_client.diagnose_image(
             file_bytes=content,

@@ -4,11 +4,15 @@ LangChain RAG Chain with Hybrid Search and Output Parsers.
 Supports structured and text output parsing using a configured live LLM provider.
 """
 
+import logging
 from typing import List, Dict, Any, Union, Optional
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate, PromptTemplate
 from langchain_core.runnables import RunnablePassthrough
 from ..config import settings
+from ..resilience import retry_sync
+
+logger = logging.getLogger(__name__)
 from ..parsers.output_parsers import (
     RAGResponse,
     Citation,
@@ -107,12 +111,24 @@ class RAGChain:
             if not settings.groq_api_key or "your_" in settings.groq_api_key.lower() or "..." in settings.groq_api_key:
                 raise RuntimeError("GROQ_API_KEY is required because LLM_PROVIDER=groq")
             from langchain_groq import ChatGroq
-            return ChatGroq(model=settings.groq_vlm_model, temperature=0.0, api_key=settings.groq_api_key)
+            return ChatGroq(
+                model=settings.groq_vlm_model,
+                temperature=0.0,
+                api_key=settings.groq_api_key,
+                timeout=settings.request_timeout,
+                max_retries=0,
+            )
         if provider == "openai":
             if not settings.openai_api_key or "your_" in settings.openai_api_key.lower() or "..." in settings.openai_api_key:
                 raise RuntimeError("OPENAI_API_KEY is required because LLM_PROVIDER=openai")
             from langchain_openai import ChatOpenAI
-            return ChatOpenAI(model=settings.openai_model_name, temperature=0.0, api_key=settings.openai_api_key)
+            return ChatOpenAI(
+                model=settings.openai_model_name,
+                temperature=0.0,
+                api_key=settings.openai_api_key,
+                timeout=settings.request_timeout,
+                max_retries=0,
+            )
         raise RuntimeError(f"Unsupported LLM_PROVIDER '{provider}'")
 
     def query(
@@ -134,10 +150,15 @@ class RAGChain:
 
         # 2. Invoke LLM with Output Parser
         chain = self.prompt | self.llm | self.parser
-        parsed_output = chain.invoke({
-            "context": formatted_context,
-            "question": question,
-        })
+        parsed_output = retry_sync(
+            lambda: chain.invoke({
+                "context": formatted_context,
+                "question": question,
+            }),
+            operation="RAGChain.query",
+            max_attempts=settings.max_retries,
+            logger=logger,
+        )
 
         return {
             "question": question,
@@ -160,7 +181,15 @@ class RAGChain:
             ("system", SUMMARY_SYSTEM_PROMPT),
             ("human", "Customer message: {question}\n\nRetrieved documents:\n{context}"),
         ])
-        return str((prompt | self.llm | rag_string_parser).invoke({
-            "question": question,
-            "context": context,
-        })).strip()
+        chain = prompt | self.llm | rag_string_parser
+        return str(
+            retry_sync(
+                lambda: chain.invoke({
+                    "question": question,
+                    "context": context,
+                }),
+                operation="RAGChain.summarize_retrieved",
+                max_attempts=settings.max_retries,
+                logger=logger,
+            )
+        ).strip()

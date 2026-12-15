@@ -9,12 +9,25 @@ handling:
 4. Clear errors when the live embedding model rejects a request
 """
 
+import logging
 import re
 import requests
 from typing import List, Optional
 from langchain_core.embeddings import Embeddings
 
 from ..config import settings
+from ..resilience import retry_sync
+
+logger = logging.getLogger(__name__)
+
+
+class NVIDIAInferenceError(RuntimeError):
+    """Error raised when NVIDIA NIM rejects or fails an embedding request."""
+
+    def __init__(self, message: str, status_code: Optional[int] = None, response=None):
+        super().__init__(message)
+        self.status_code = status_code
+        self.response = response
 
 
 class NVIDIAInferenceEmbeddings(Embeddings):
@@ -36,9 +49,17 @@ class NVIDIAInferenceEmbeddings(Embeddings):
         self.dimension = dimension or settings.embedding_dimension or 1024
         self.batch_size = batch_size
         self.timeout = timeout
+        self._session = requests.Session()
 
         if not self.api_key:
             raise ValueError("NVIDIA_API_KEY must be provided for NVIDIAInferenceEmbeddings.")
+
+    def _reset_session(self, *_args) -> None:
+        try:
+            self._session.close()
+        except Exception:
+            pass
+        self._session = requests.Session()
 
     @staticmethod
     def _normalize_model_name(model_name: str) -> str:
@@ -71,7 +92,7 @@ class NVIDIAInferenceEmbeddings(Embeddings):
         return cleaned.strip() or " "
 
     def _call_api_raw(self, texts: List[str], input_type: str) -> List[List[float]]:
-        """Makes direct HTTP POST request to NVIDIA NIM /v1/embeddings endpoint."""
+        """Makes direct HTTP POST request to NVIDIA NIM /v1/embeddings endpoint with retries."""
         url = f"{self.base_url}/embeddings"
         headers = {
             "Authorization": f"Bearer {self.api_key}",
@@ -85,35 +106,60 @@ class NVIDIAInferenceEmbeddings(Embeddings):
             "dimensions": self.dimension,
         }
 
-        try:
-            response = requests.post(url, headers=headers, json=payload, timeout=self.timeout)
-        except requests.RequestException as e:
-            raise RuntimeError(f"Network error communicating with NVIDIA NIM ({url}): {e}") from e
-
-        if response.status_code != 200:
-            error_detail = response.text
+        def _do_request() -> List[List[float]]:
             try:
-                err_json = response.json()
-                error_detail = err_json.get("message") or err_json.get("error", {}).get("message") or response.text
-            except Exception:
-                pass
-            raise RuntimeError(
-                f"NVIDIA API error (HTTP {response.status_code}) using model '{self.model}': {error_detail}"
-            )
+                response = self._session.post(url, headers=headers, json=payload, timeout=self.timeout)
+            except requests.RequestException as e:
+                raise RuntimeError(f"Network error communicating with NVIDIA NIM ({url}): {e}") from e
 
-        data = response.json()
-        embeddings_data = data.get("data", [])
-        embeddings_data.sort(key=lambda x: x.get("index", 0))
-        return [item["embedding"] for item in embeddings_data]
+            if response.status_code != 200:
+                error_detail = response.text
+                try:
+                    err_json = response.json()
+                    error_detail = err_json.get("message") or err_json.get("error", {}).get("message") or response.text
+                except Exception:
+                    pass
+                raise NVIDIAInferenceError(
+                    f"NVIDIA API error (HTTP {response.status_code}) using model '{self.model}': {error_detail}",
+                    status_code=response.status_code,
+                    response=response,
+                )
+
+            data = response.json()
+            embeddings_data = data.get("data", [])
+            embeddings_data.sort(key=lambda x: x.get("index", 0))
+            return [item["embedding"] for item in embeddings_data]
+
+        return retry_sync(
+            _do_request,
+            operation=f"NVIDIA embeddings ({input_type})",
+            max_attempts=settings.max_retries,
+            logger=logger,
+            on_retry=self._reset_session,
+        )
 
     def _embed_single(self, text: str, input_type: str) -> List[float]:
         return self._call_api_raw([self._sanitize_text(text)], input_type=input_type)[0]
 
-    def embed_documents(self, texts: List[str]) -> List[List[float]]:
-        """Embeds document passages in batches with automatic batch decomposition
+    def _embed_batch_resilient(self, batch: List[str]) -> List[List[float]]:
+        """Embed a batch, decomposing on 400/422 payload or safety errors."""
+        try:
+            return self._call_api_raw(batch, input_type="passage")
+        except NVIDIAInferenceError as exc:
+            if exc.status_code in (400, 413, 422) and len(batch) > 1:
+                mid = len(batch) // 2
+                logger.warning(
+                    "NVIDIA embedding batch of %d rejected (HTTP %s); splitting into %d + %d",
+                    len(batch),
+                    exc.status_code,
+                    mid,
+                    len(batch) - mid,
+                )
+                return self._embed_batch_resilient(batch[:mid]) + self._embed_batch_resilient(batch[mid:])
+            raise
 
-        if content safety screening triggers on any chunk in the batch.
-        """
+    def embed_documents(self, texts: List[str]) -> List[List[float]]:
+        """Embeds document passages in batches with automatic batch decomposition."""
         if not texts:
             return []
 
@@ -121,8 +167,7 @@ class NVIDIAInferenceEmbeddings(Embeddings):
 
         for i in range(0, len(texts), self.batch_size):
             batch = [self._sanitize_text(t) for t in texts[i : i + self.batch_size]]
-
-            all_embeddings.extend(self._call_api_raw(batch, input_type="passage"))
+            all_embeddings.extend(self._embed_batch_resilient(batch))
 
         return all_embeddings
 

@@ -6,11 +6,11 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, st
 from fastapi.responses import StreamingResponse
 
 try:
-    from backend.app.services.session_service import SessionService
-    from backend.app.services.message_service import MessageService
+    from backend.app.routers.sessions import get_session_service
+    from backend.app.routers.messages import get_message_service
 except ImportError:
-    from app.services.session_service import SessionService
-    from app.services.message_service import MessageService
+    from app.routers.sessions import get_session_service
+    from app.routers.messages import get_message_service
 
 logger = logging.getLogger("backend.app.routers.streaming")
 router = APIRouter(tags=["Real-time Streaming & WebSockets"])
@@ -60,13 +60,13 @@ async def stream_session_response(session_id: str):
     Stream the latest persisted customer message. Generation and agent processing
     happen through the messages endpoint so streamed text cannot bypass persistence.
     """
-    session_service = SessionService()
+    session_service = get_session_service()
     try:
         session = await session_service.get_session(session_id)
     except HTTPException:
         raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
 
-    messages = MessageService().get_messages(session_id)
+    messages = await asyncio.to_thread(get_message_service().get_messages, session_id)
     latest_customer_message = next(
         (message for message in reversed(messages) if message.sender == "customer"),
         None,
@@ -107,7 +107,7 @@ async def websocket_session_endpoint(websocket: WebSocket, session_id: str):
     Bi-directional WebSocket for real-time typing indicators, messaging,
     and live session updates.
     """
-    session = SessionService().session_repo.get_session(session_id)
+    session = await asyncio.to_thread(get_session_service().session_repo.get_session, session_id)
     if not session:
         await websocket.close(code=4404, reason="Session not found")
         return

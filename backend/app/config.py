@@ -43,7 +43,10 @@ class Settings(BaseSettings):
 
     # Standalone RAG Microservice URL & Authentication
     rag_service_url: str = "http://localhost:8001"
+    rag_fallback_url: Optional[str] = None
     rag_internal_secret: str = "rag-backend-secret-key-2026"
+    rag_request_timeout: float = 30.0
+    rag_max_retries: int = 3
 
     # Supabase credentials
     supabase_url: Optional[str] = None
@@ -56,6 +59,8 @@ class Settings(BaseSettings):
     groq_api_key: Optional[str] = None
     groq_model: str = "openai/gpt-oss-20b"
     openai_api_key: Optional[str] = None
+    llm_request_timeout: float = 30.0
+    llm_max_retries: int = 3
 
     # Pinecone / RAG settings
     pinecone_api_key: Optional[str] = None

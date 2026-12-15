@@ -30,6 +30,7 @@ default_bm25_params.json
 bm25_params.json
 */data/default_bm25_params.json
 */data/bm25_params.json
+rag_service/assets/*.npz
 
 # Node / Frontend Tooling
 node_modules/

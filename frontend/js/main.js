@@ -63,25 +63,51 @@
     const statusDot = document.getElementById('apiStatusDot');
     const modeBtn = document.getElementById('toggleApiModeBtn');
 
-    function renderMode() {
+    function renderMode(state = 'live') {
       if (!statusLabel || !statusDot || !window.ApiService) return;
-      statusLabel.textContent = `API: ${window.ApiService.config.BASE_URL}`;
-      statusDot.className = 'status-dot live';
+      const suffix = state === 'offline' ? ' (Offline)' : state === 'degraded' ? ' (RAG Degraded)' : '';
+      statusLabel.textContent = `API: ${window.ApiService.config.BASE_URL}${suffix}`;
+      statusDot.className = `status-dot ${state === 'offline' ? 'offline' : state === 'degraded' ? 'degraded' : 'live'}`;
       if (modeBtn) modeBtn.textContent = 'Change API URL';
     }
 
     if (modeBtn && window.ApiService) {
       modeBtn.addEventListener('click', () => {
-        const url = prompt('Enter Backend Base URL:', window.ApiService.config.BASE_URL);
-        if (!url) return;
-        window.ApiService.config.BASE_URL = url.trim();
+        const url = prompt(
+          'Enter Backend Base URL (leave blank to reset to default):',
+          window.ApiService.config.BASE_URL
+        );
+        if (url === null) return;
+        if (!url.trim()) {
+          window.ApiService.config.resetBaseUrl();
+        } else {
+          window.ApiService.config.BASE_URL = url.trim();
+        }
         renderMode();
         showToast(`Connected to backend: ${window.ApiService.config.BASE_URL}`, 'info');
         setTimeout(() => window.location.reload(), 600);
       });
     }
 
+    window.addEventListener('api:status-change', (ev) => {
+      const { state, previous } = ev.detail || {};
+      renderMode(state || 'live');
+      if (previous === 'offline' && (state === 'live' || state === 'degraded')) {
+        showToast('Backend connection recovered automatically.', 'success');
+      } else if (state === 'offline' && previous !== 'unknown') {
+        showToast('Backend connection lost. Retrying automatically...', 'warning');
+      }
+    });
+
     renderMode();
+    if (window.ApiService && typeof window.ApiService.checkHealth === 'function') {
+      window.ApiService.checkHealth().then((res) => renderMode(res.state));
+      setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          window.ApiService.checkHealth();
+        }
+      }, 20000);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', initSidebar);

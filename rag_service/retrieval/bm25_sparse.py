@@ -6,24 +6,70 @@ converts those exact statistics to compact NumPy arrays; this wrapper retains
 the same tokenizer and BM25 formulas while keeping the statistics compact.
 """
 
+import logging
 import os
 from pathlib import Path
 from typing import Any, Dict
 
+import nltk
 import numpy as np
 from pinecone_text.sparse import BM25Encoder
+
+logger = logging.getLogger(__name__)
+
+_PKG_DIR = Path(__file__).resolve().parents[1]
+_DEFAULT_NPZ_PATH = _PKG_DIR / "assets" / "bm25_params.npz"
+
+
+def _ensure_nltk_assets() -> None:
+    """Download required NLTK tokenizers/stopwords if missing in local environments."""
+    resources = (
+        ("tokenizers/punkt_tab", "punkt_tab"),
+        ("corpora/stopwords", "stopwords"),
+    )
+    for lookup_path, package_name in resources:
+        try:
+            nltk.data.find(lookup_path)
+        except LookupError:
+            try:
+                nltk.download(package_name, quiet=True)
+            except Exception as exc:
+                logger.warning("Could not download NLTK resource '%s': %s", package_name, exc)
+
+
+def _resolve_params_path(params_path: str | None = None) -> Path:
+    """Find compact BM25 archive, building it automatically if missing."""
+    candidates = []
+    if params_path:
+        candidates.append(Path(params_path))
+    env_path = os.getenv("RAG_BM25_PARAMS", "").strip()
+    if env_path:
+        candidates.append(Path(env_path))
+    candidates.append(_DEFAULT_NPZ_PATH)
+
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+
+    target = candidates[0] if params_path or env_path else _DEFAULT_NPZ_PATH
+    try:
+        from ..scripts.prepare_bm25_assets import build_bm25_npz
+
+        logger.info("BM25 asset missing at %s; building compact archive automatically...", target)
+        return build_bm25_npz(target)
+    except Exception as exc:
+        raise RuntimeError(
+            "BM25 statistics asset is missing and automatic preparation failed. "
+            "Build the RAG service image or run rag_service/scripts/prepare_bm25_assets.py."
+        ) from exc
 
 
 class BM25SparseEncoder:
     """Sparse encoder using Pinecone MS MARCO BM25 statistics."""
 
     def __init__(self, params_path: str | None = None):
-        path = Path(params_path or os.getenv("RAG_BM25_PARAMS", ""))
-        if not path.is_file():
-            raise RuntimeError(
-                "BM25 statistics asset is missing. Build the RAG service image "
-                "with its Dockerfile so the Pinecone parameters are prepared."
-            )
+        _ensure_nltk_assets()
+        path = _resolve_params_path(params_path)
 
         # The constructor supplies Pinecone's exact tokenization configuration
         # and English stop words, but avoids downloading/parsing the large model.

@@ -5,9 +5,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 try:
     from backend.app.llm.agents import IntentSentimentAnalysisAgent, KnowledgeRecommendationAgent
-    from backend.app.llm.llm_service import LiveLLMService
+    from backend.app.llm.llm_service import LiveLLMService, get_llm_service
     from backend.app.schemas.agent_outputs import CustomerSimulationOutput, TurnOutput
-    from backend.app.services.rag_client import RAGServiceClient
+    from backend.app.services.rag_client import RAGServiceClient, get_rag_client
     from backend.app.supabase_client import (
         MessageRepository,
         SessionRepository,
@@ -15,9 +15,9 @@ try:
     )
 except ImportError:
     from app.llm.agents import IntentSentimentAnalysisAgent, KnowledgeRecommendationAgent
-    from app.llm.llm_service import LiveLLMService
+    from app.llm.llm_service import LiveLLMService, get_llm_service
     from app.schemas.agent_outputs import CustomerSimulationOutput, TurnOutput
-    from app.services.rag_client import RAGServiceClient
+    from app.services.rag_client import RAGServiceClient, get_rag_client
     from app.supabase_client import MessageRepository, SessionRepository, TurnOutputRepository
 
 logger = logging.getLogger(__name__)
@@ -58,8 +58,8 @@ class TurnService:
         sentiment_agent: Optional[IntentSentimentAnalysisAgent] = None,
         knowledge_agent: Optional[KnowledgeRecommendationAgent] = None,
     ):
-        self.llm_service = llm_service or LiveLLMService()
-        self.rag_client = rag_client or RAGServiceClient()
+        self.llm_service = llm_service or get_llm_service()
+        self.rag_client = rag_client or get_rag_client()
         self.sentiment_agent = sentiment_agent or IntentSentimentAnalysisAgent(self.llm_service)
         self.knowledge_agent = knowledge_agent or KnowledgeRecommendationAgent(
             self.llm_service,
@@ -71,39 +71,44 @@ class TurnService:
             client=self.message_repo.client
         )
 
-    async def compact_history(
+    async def _compact_history_with_full(
         self,
         session: Any,
         messages: List[Dict[str, Any]],
-    ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]]]:
         session_data = session if isinstance(session, dict) else session.model_dump()
         session_id = session_data.get("session_id")
+        full_messages = list(messages)
         if session_id:
             # Supabase is the source of truth for each turn. Do not let a stale
             # request object carry a previous summary or transcript into a prompt.
-            stored_session = self.session_repo.get_session(str(session_id))
+            stored_session, stored_messages = await asyncio.gather(
+                asyncio.to_thread(self.session_repo.get_session, str(session_id)),
+                asyncio.to_thread(self.message_repo.get_messages_for_session, str(session_id)),
+            )
             if stored_session:
                 session_data = stored_session
-                messages = self.message_repo.get_messages_for_session(str(session_id))
+            if stored_messages:
+                full_messages = stored_messages
         summary = str(session_data.get("conversation_summary") or "")[:2_000]
         session_data["conversation_summary"] = summary
         summarized_through_id = session_data.get("summary_through_message_id")
 
-        pending_messages = messages
+        pending_messages = full_messages
         if summarized_through_id:
             last_summarized_index = next(
                 (
                     index
-                    for index, message in enumerate(messages)
+                    for index, message in enumerate(full_messages)
                     if message.get("message_id") == summarized_through_id
                 ),
                 None,
             )
             if last_summarized_index is not None:
-                pending_messages = messages[last_summarized_index + 1 :]
+                pending_messages = full_messages[last_summarized_index + 1 :]
 
         if _estimated_tokens(pending_messages, summary) <= HISTORY_TOKEN_LIMIT:
-            return session_data, pending_messages
+            return session_data, pending_messages, full_messages
 
         recent: List[Dict[str, Any]] = []
         for message in reversed(pending_messages[-RECENT_MESSAGE_LIMIT:]):
@@ -120,7 +125,15 @@ class TurnService:
             session_data.get("session_id"),
             _estimated_tokens(recent, summary),
         )
-        return session_data, recent
+        return session_data, recent, full_messages
+
+    async def compact_history(
+        self,
+        session: Any,
+        messages: List[Dict[str, Any]],
+    ) -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
+        session_data, compacted, _ = await self._compact_history_with_full(session, messages)
+        return session_data, compacted
 
     async def process_customer_turn(
         self,
@@ -129,16 +142,13 @@ class TurnService:
         history: List[Dict[str, Any]],
         customer_simulation: Optional[CustomerSimulationOutput] = None,
     ) -> TurnOutput:
-        session_data, compacted_history = await self.compact_history(session, history)
-        stored_history = self.message_repo.get_messages_for_session(
-            str(session_data.get("session_id") or "")
+        session_data, compacted_history, full_history = await self._compact_history_with_full(
+            session, history
         )
-        if stored_history:
-            history = stored_history
         message_id = str(customer_message["message_id"])
         customer_text = str(customer_message["message_text"])
         turn_number = sum(
-            1 for item in history
+            1 for item in full_history
             if str(_field(item, "sender", "")).lower() == "customer"
         )
         turn_number = max(turn_number, 1)
@@ -172,16 +182,19 @@ class TurnService:
             turn_analysis=analysis,
             knowledge_recommendation=knowledge,
         )
-        self.turn_output_repo.save_turn_output({
-            "message_id": message_id,
-            "session_id": str(session_data["session_id"]),
-            "turn_number": turn_number,
-            "customer_simulation": (
-                customer_simulation.model_dump(mode="json") if customer_simulation else None
-            ),
-            "turn_analysis": analysis.model_dump(mode="json"),
-            "knowledge_recommendation": knowledge.model_dump(mode="json"),
-        })
+        await asyncio.to_thread(
+            self.turn_output_repo.save_turn_output,
+            {
+                "message_id": message_id,
+                "session_id": str(session_data["session_id"]),
+                "turn_number": turn_number,
+                "customer_simulation": (
+                    customer_simulation.model_dump(mode="json") if customer_simulation else None
+                ),
+                "turn_analysis": analysis.model_dump(mode="json"),
+                "knowledge_recommendation": knowledge.model_dump(mode="json"),
+            },
+        )
         logger.info(
             "Customer turn %s (%s): intent=%s, emotion=%s, frustration=%s/10, "
             "satisfaction=%s, recommendations=%s, no_relevant_result=%s",

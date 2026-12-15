@@ -14,9 +14,22 @@ PARAMS_URL = (
 )
 
 
-def main(destination: str) -> None:
-    with urllib.request.urlopen(PARAMS_URL, timeout=60) as response:
-        params = json.load(response)
+def build_bm25_npz(destination: str | Path, source_json: str | Path | None = None) -> Path:
+    """Build compact NumPy BM25 parameter archive from local JSON or upstream URL."""
+    local_candidates = [
+        Path(source_json) if source_json else None,
+        Path(__file__).resolve().parents[1] / "data" / "default_bm25_params.json",
+    ]
+    params = None
+    for candidate in local_candidates:
+        if candidate and candidate.is_file():
+            with candidate.open("r", encoding="utf-8") as f:
+                params = json.load(f)
+            break
+
+    if params is None:
+        with urllib.request.urlopen(PARAMS_URL, timeout=60) as response:
+            params = json.load(response)
 
     frequencies = params["doc_freq"]
     order = np.argsort(np.asarray(frequencies["indices"], dtype=np.uint32))
@@ -34,6 +47,11 @@ def main(destination: str) -> None:
         b=np.asarray([params["b"]], dtype=np.float64),
         k1=np.asarray([params["k1"]], dtype=np.float64),
     )
+    return output
+
+
+def main(destination: str) -> None:
+    build_bm25_npz(destination)
 
 
 if __name__ == "__main__":

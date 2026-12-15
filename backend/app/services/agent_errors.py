@@ -38,7 +38,17 @@ def agent_failure_http_exception(
 
 
 def is_rate_limited(error: BaseException) -> bool:
-    return _has_status(error, 429)
+    if _has_status(error, 429):
+        return True
+    seen: set[int] = set()
+    current: BaseException | None = error
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        msg = str(current).lower()
+        if "rate limit" in msg or "too many requests" in msg or "error code: 429" in msg:
+            return True
+        current = current.__cause__ or current.__context__
+    return False
 
 
 def _has_status(error: BaseException, status_code: int) -> bool:

@@ -6,6 +6,7 @@ Processes image files (.png, .jpg, .jpeg, .webp, .bmp) using Groq's multimodal V
 """
 
 import base64
+import logging
 import mimetypes
 from pathlib import Path
 from typing import List, Optional, Union
@@ -15,6 +16,9 @@ from langchain_core.messages import HumanMessage
 from langchain_groq import ChatGroq
 
 from ..config import settings
+from ..resilience import retry_sync
+
+logger = logging.getLogger(__name__)
 
 
 VLM_IMAGE_EXTRACTION_PROMPT = """You are an advanced optical character recognition (OCR) and visual document analysis engine.
@@ -44,6 +48,35 @@ class VLMImageParser:
         self.max_tokens = max_tokens or settings.vlm_max_tokens or 1024
         if not self.api_key or "your_" in self.api_key.lower() or "..." in self.api_key:
             raise RuntimeError(f"A live {self.provider} API key is required for image parsing")
+        self._llm = None
+
+    def _get_llm(self):
+        if self._llm is None:
+            if self.provider == "groq":
+                self._llm = ChatGroq(
+                    model=self.model,
+                    api_key=self.api_key,
+                    temperature=0.1,
+                    max_tokens=self.max_tokens,
+                    timeout=max(settings.request_timeout, 45.0),
+                    max_retries=0,
+                )
+            elif self.provider == "openai":
+                from langchain_openai import ChatOpenAI
+                self._llm = ChatOpenAI(
+                    model=self.model,
+                    api_key=self.api_key,
+                    temperature=0.1,
+                    max_tokens=self.max_tokens,
+                    timeout=max(settings.request_timeout, 45.0),
+                    max_retries=0,
+                )
+            else:
+                raise RuntimeError(f"Unsupported vision model provider '{self.provider}'")
+        return self._llm
+
+    def _reset_llm(self, *_args) -> None:
+        self._llm = None
 
     def parse_image_file(self, file_path: Union[str, Path]) -> List[Document]:
         """Loads an image from disk and processes it with the VLM."""
@@ -82,28 +115,28 @@ class VLMImageParser:
         ]
 
     def _call_vlm(self, data_uri: str, filename: str) -> str:
-        """Invokes the configured live vision model."""
-        try:
-            if self.provider == "groq":
-                llm = ChatGroq(model=self.model, api_key=self.api_key, temperature=0.1, max_tokens=self.max_tokens)
-            elif self.provider == "openai":
-                from langchain_openai import ChatOpenAI
-                llm = ChatOpenAI(model=self.model, api_key=self.api_key, temperature=0.1, max_tokens=self.max_tokens)
-            else:
-                raise RuntimeError(f"Unsupported vision model provider '{self.provider}'")
+        """Invokes the configured live vision model with retries."""
+        msg = HumanMessage(
+            content=[
+                {"type": "text", "text": VLM_IMAGE_EXTRACTION_PROMPT},
+                {"type": "image_url", "image_url": {"url": data_uri}},
+            ]
+        )
 
-            msg = HumanMessage(
-                content=[
-                    {"type": "text", "text": VLM_IMAGE_EXTRACTION_PROMPT},
-                    {"type": "image_url", "image_url": {"url": data_uri}},
-                ]
-            )
-
-            response = llm.invoke([msg])
+        def _invoke() -> str:
+            response = self._get_llm().invoke([msg])
             content = str(response.content).strip()
             if not content:
                 raise RuntimeError(f"The vision model returned no content for '{filename}'")
             return content
 
+        try:
+            return retry_sync(
+                _invoke,
+                operation=f"VLMImageParser ({filename})",
+                max_attempts=settings.max_retries,
+                logger=logger,
+                on_retry=self._reset_llm,
+            )
         except Exception as e:
-            raise RuntimeError(f"Vision model analysis failed for '{filename}'") from e
+            raise RuntimeError(f"Vision model analysis failed for '{filename}': {e}") from e

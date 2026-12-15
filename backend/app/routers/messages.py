@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import List
 from fastapi import APIRouter, Depends, status
 
@@ -16,6 +17,7 @@ except ImportError:
 router = APIRouter(tags=["Messages"])
 
 
+@lru_cache()
 def get_message_service() -> MessageService:
     return MessageService()
 

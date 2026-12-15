@@ -9,15 +9,27 @@ Handles:
 """
 
 import logging
+import re
+import hashlib
 from typing import List, Optional, Any, Dict
 from pinecone import Pinecone, ServerlessSpec
 from langchain_core.documents import Document
 
 from ..config import settings
+from ..resilience import retry_sync
 from ..retrieval.bm25_sparse import BM25SparseEncoder
 from ..retrieval.embeddings import get_dense_embedder
 
 logger = logging.getLogger(__name__)
+
+
+def _ascii_vector_id(raw_id: str) -> str:
+    """Ensure Pinecone vector IDs remain strictly ASCII and within length limits."""
+    safe = re.sub(r"[^A-Za-z0-9_.-]+", "_", raw_id).strip("_")
+    if not safe or safe != raw_id:
+        digest = hashlib.sha1(raw_id.encode("utf-8", errors="ignore")).hexdigest()[:8]
+        safe = f"{safe[:100]}_{digest}" if safe else f"doc_{digest}"
+    return safe[:180]
 
 
 class PineconeHybridIndexer:
@@ -46,26 +58,35 @@ class PineconeHybridIndexer:
 
         self._init_pinecone()
 
-    def _init_pinecone(self) -> None:
+    def _init_pinecone(self, *_args) -> None:
         """Initializes Pinecone client and creates index if it does not exist."""
-        self.pinecone_client = Pinecone(api_key=self.api_key)
+        def _connect() -> None:
+            self.pinecone_client = Pinecone(api_key=self.api_key)
+            existing_indexes = [idx["name"] for idx in self.pinecone_client.list_indexes()]
+            if self.index_name not in existing_indexes:
+                logger.info(f"Creating Pinecone index '{self.index_name}' with metric='dotproduct'...")
+                self.pinecone_client.create_index(
+                    name=self.index_name,
+                    dimension=settings.embedding_dimension,
+                    metric="dotproduct",
+                    spec=ServerlessSpec(
+                        cloud=settings.pinecone_cloud,
+                        region=settings.pinecone_region,
+                    ),
+                )
+            self.index = self.pinecone_client.Index(self.index_name)
 
-        # Check existing indexes
-        existing_indexes = [idx["name"] for idx in self.pinecone_client.list_indexes()]
+        retry_sync(
+            _connect,
+            operation="Pinecone index initialization",
+            max_attempts=settings.max_retries,
+            logger=logger,
+        )
 
-        if self.index_name not in existing_indexes:
-            logger.info(f"Creating Pinecone index '{self.index_name}' with metric='dotproduct'...")
-            self.pinecone_client.create_index(
-                name=self.index_name,
-                dimension=settings.embedding_dimension,
-                metric="dotproduct",
-                spec=ServerlessSpec(
-                    cloud=settings.pinecone_cloud,
-                    region=settings.pinecone_region,
-                ),
-            )
-
-        self.index = self.pinecone_client.Index(self.index_name)
+    def ensure_index(self) -> Any:
+        if self.index is None:
+            self._init_pinecone()
+        return self.index
 
     def _get_dense_embeddings(self, texts: List[str]) -> List[List[float]]:
         """Computes dense embeddings for a batch of text chunks."""
@@ -79,6 +100,8 @@ class PineconeHybridIndexer:
         """Indexes LangChain documents into Pinecone with both dense and sparse representations."""
         if not documents:
             return 0
+
+        self.ensure_index()
 
         # Process in batches using the fixed BM25 parameter set.
         total_upserted = 0
@@ -94,7 +117,8 @@ class PineconeHybridIndexer:
             # Generate records with dense and sparse vectors + metadata
             records = []
             for j, doc in enumerate(batch_docs):
-                chunk_id = doc.metadata.get("chunk_id") or f"doc_{i + j}"
+                raw_chunk_id = str(doc.metadata.get("chunk_id") or f"doc_{i + j}")
+                chunk_id = _ascii_vector_id(raw_chunk_id)
                 sparse_vec = self.bm25_encoder.encode_documents(doc.page_content)
 
                 metadata: Dict[str, Any] = {
@@ -102,16 +126,30 @@ class PineconeHybridIndexer:
                     **{k: v for k, v in doc.metadata.items() if isinstance(v, (str, int, float, bool))},
                 }
 
-                records.append({
-                    "id": str(chunk_id),
+                record: Dict[str, Any] = {
+                    "id": chunk_id,
                     "values": dense_vectors[j],
-                    "sparse_values": sparse_vec,
                     "metadata": metadata,
-                })
+                }
+                if sparse_vec.get("indices"):
+                    record["sparse_values"] = sparse_vec
+                records.append(record)
 
-            self.index.upsert(vectors=records)
+            retry_sync(
+                lambda recs=records: self.ensure_index().upsert(vectors=recs),
+                operation="Pinecone upsert",
+                max_attempts=settings.max_retries,
+                logger=logger,
+                on_retry=self._init_pinecone,
+            )
 
             total_upserted += len(records)
-            print(f"Upserted batch {i // batch_size + 1}/{(total_docs + batch_size - 1) // batch_size} ({total_upserted}/{total_docs} records)")
+            logger.info(
+                "Upserted batch %d/%d (%d/%d records)",
+                i // batch_size + 1,
+                (total_docs + batch_size - 1) // batch_size,
+                total_upserted,
+                total_docs,
+            )
 
         return total_upserted

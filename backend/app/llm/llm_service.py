@@ -1,8 +1,16 @@
 import json
+import logging
 import math
 import os
+import random
 import re
+import threading
+import time
 from typing import Any, Callable, Dict, List, Optional
+
+from pydantic import ValidationError
+
+logger = logging.getLogger("backend.app.llm.llm_service")
 
 from backend.app.config import settings
 from backend.app.llm.prompts import (
@@ -53,8 +61,88 @@ def _clean_content(content: Any) -> str:
     return str(content) if content is not None else ""
 
 
+def _normalize_enum_fields(data: Any, fields: tuple[str, ...]) -> Any:
+    """Normalize Literal enum fields to lowercase trimmed strings before Pydantic validation."""
+    if not isinstance(data, dict):
+        return data
+    normalized = dict(data)
+    for field in fields:
+        val = normalized.get(field)
+        if isinstance(val, str):
+            normalized[field] = val.strip().lower().replace(" ", "_")
+    return normalized
+
+
+def _extract_status_and_retry_after(error: BaseException) -> tuple[Optional[int], Optional[float]]:
+    seen: set[int] = set()
+    current: Optional[BaseException] = error
+    found_status: Optional[int] = None
+    found_retry: Optional[float] = None
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        if found_status is None:
+            sc = getattr(current, "status_code", None)
+            if isinstance(sc, int):
+                found_status = sc
+        resp = getattr(current, "response", None)
+        if resp is not None:
+            if found_status is None:
+                sc = getattr(resp, "status_code", None)
+                if isinstance(sc, int):
+                    found_status = sc
+            headers = getattr(resp, "headers", None)
+            if found_retry is None and headers:
+                raw = headers.get("retry-after") or headers.get("Retry-After")
+                if raw is not None:
+                    try:
+                        found_retry = max(0.2, min(float(raw), 15.0))
+                    except (TypeError, ValueError):
+                        pass
+        current = current.__cause__ or current.__context__
+    return found_status, found_retry
+
+
+def _is_retryable_llm_error(error: BaseException) -> bool:
+    status_code, _ = _extract_status_and_retry_after(error)
+    if status_code in {429, 500, 502, 503, 504}:
+        return True
+    if isinstance(error, (json.JSONDecodeError, ValidationError, ValueError)):
+        return True
+    name = type(error).__name__.lower()
+    if any(tok in name for tok in ("timeout", "ratelimit", "connection", "internalserver", "serviceunavailable")):
+        return True
+    msg = str(error).lower()
+    return any(
+        phrase in msg
+        for phrase in (
+            "rate limit",
+            "too many requests",
+            "timed out",
+            "timeout",
+            "temporarily unavailable",
+            "service unavailable",
+            "bad gateway",
+            "connection reset",
+            "invalid json",
+        )
+    )
+
+
+_llm_service_singleton: Optional["LiveLLMService"] = None
+_llm_singleton_lock = threading.Lock()
+
+
+def get_llm_service() -> "LiveLLMService":
+    """Return a cached LiveLLMService singleton."""
+    global _llm_service_singleton
+    with _llm_singleton_lock:
+        if _llm_service_singleton is None:
+            _llm_service_singleton = LiveLLMService()
+        return _llm_service_singleton
+
+
 class LiveLLMService:
-    """Calls exactly one configured live LLM provider and propagates its errors."""
+    """Calls the configured live LLM provider with retries, client caching, and automatic failover."""
 
     def __init__(self):
         self.provider = settings.llm_provider.strip().lower()
@@ -62,6 +150,9 @@ class LiveLLMService:
             raise RuntimeError(f"Unsupported LLM_PROVIDER '{self.provider}'")
         if not self._get_api_key(self.provider):
             raise RuntimeError(f"A live API key for LLM_PROVIDER='{self.provider}' is required")
+        self._client_lock = threading.Lock()
+        self._clients: Dict[str, Any] = {}
+        self._model_cooldowns: Dict[str, float] = {}
         self.llm = self._get_llm_client(self.provider)
 
     def _get_api_key(self, provider: str) -> Optional[str]:
@@ -82,32 +173,138 @@ class LiveLLMService:
     def get_active_provider_name(self) -> str:
         return self.provider
 
-    def _get_llm_client(self, provider: str) -> Any:
-        """Instantiates client for the given provider."""
+    def _reset_llm_client(self, provider: str, model_name: Optional[str] = None) -> None:
+        with self._client_lock:
+            if model_name:
+                self._clients.pop(f"{provider}:{model_name}", None)
+            else:
+                for k in [key for key in self._clients if key == provider or key.startswith(f"{provider}:")]:
+                    self._clients.pop(k, None)
+
+    def _groq_model_candidates(self) -> List[str]:
+        candidates = [settings.groq_model, "openai/gpt-oss-20b", "qwen/qwen3.8-27b"]
+        deduped: List[str] = []
+        for m in candidates:
+            if m and m not in deduped:
+                deduped.append(m)
+        now = time.monotonic()
+        ready = [m for m in deduped if self._model_cooldowns.get(m, 0.0) <= now]
+        cooling = [m for m in deduped if m not in ready]
+        return ready + cooling
+
+    def _get_llm_client(self, provider: str, model_name: Optional[str] = None) -> Any:
+        """Returns cached LLM client for the given provider and optional model override."""
+        resolved_model = model_name or (settings.groq_model if provider == "groq" else "gpt-4o-mini")
+        cache_key = f"{provider}:{resolved_model}"
+        with self._client_lock:
+            cached = self._clients.get(cache_key)
+            if cached is not None:
+                return cached
+
         key = self._get_api_key(provider)
         if not key:
             raise ValueError(f"No valid API key configured for provider '{provider}'")
 
+        timeout = float(getattr(settings, "llm_request_timeout", 30.0))
         if provider == "groq":
             from langchain_groq import ChatGroq
-            return ChatGroq(
-                model=settings.groq_model,
+            client = ChatGroq(
+                model=resolved_model,
                 api_key=key,
                 temperature=0.1,
+                timeout=timeout,
+                max_retries=0,
             )
         elif provider == "openai":
-
             from langchain_openai import ChatOpenAI
-            return ChatOpenAI(
-                model="gpt-4o-mini",
+            client = ChatOpenAI(
+                model=resolved_model,
                 api_key=key,
                 temperature=0.1,
+                timeout=timeout,
+                max_retries=0,
             )
         else:
             raise ValueError(f"Unknown provider: {provider}")
 
+        with self._client_lock:
+            self._clients[cache_key] = client
+        return client
+
+    def _candidate_providers(self) -> List[str]:
+        providers = [self.provider]
+        secondary = "openai" if self.provider == "groq" else "groq"
+        if self._get_api_key(secondary):
+            providers.append(secondary)
+        return providers
+
     def _invoke_live_model(self, run_provider_fn: Callable[[str], Any]) -> Any:
-        return run_provider_fn(self.provider)
+        """Invoke configured LLM with automatic model-pool rotation, retries, and provider failover."""
+        max_attempts = max(1, int(getattr(settings, "llm_max_retries", 3)))
+        providers = self._candidate_providers()
+        last_error: Optional[Exception] = None
+
+        for p_idx, provider in enumerate(providers):
+            model_pool = self._groq_model_candidates() if provider == "groq" else [None]
+
+            for m_idx, model_override in enumerate(model_pool):
+                # Support both run_provider_fn(provider) and run_provider_fn(provider, model_override)
+                def _call() -> Any:
+                    try:
+                        return run_provider_fn(provider, model_override)  # type: ignore[call-arg]
+                    except TypeError as te:
+                        if "positional argument" in str(te) or "unexpected keyword" in str(te):
+                            return run_provider_fn(provider)
+                        raise
+
+                for attempt in range(1, max_attempts + 1):
+                    try:
+                        return _call()
+                    except Exception as exc:
+                        last_error = exc
+                        status_code, retry_after = _extract_status_and_retry_after(exc)
+                        rate_limited = status_code == 429 or "rate limit" in str(exc).lower()
+
+                        if rate_limited and model_override and m_idx < len(model_pool) - 1:
+                            cooldown = retry_after or 15.0
+                            self._model_cooldowns[model_override] = time.monotonic() + cooldown
+                            logger.warning(
+                                "Groq model '%s' rate-limited (cooldown %.1fs); failing over immediately to '%s'",
+                                model_override,
+                                cooldown,
+                                model_pool[m_idx + 1],
+                            )
+                            break
+
+                        if attempt >= max_attempts or not _is_retryable_llm_error(exc):
+                            break
+
+                        delay = (
+                            retry_after
+                            if retry_after is not None
+                            else min(8.0, 0.7 * (2 ** (attempt - 1)) + random.uniform(0.05, 0.35))
+                        )
+                        logger.warning(
+                            "LLM call on '%s' (%s) failed (attempt %d/%d): %s — retrying in %.2fs",
+                            provider,
+                            model_override or "default",
+                            attempt,
+                            max_attempts,
+                            exc,
+                            delay,
+                        )
+                        self._reset_llm_client(provider, model_override)
+                        time.sleep(delay)
+
+            if p_idx < len(providers) - 1:
+                logger.warning(
+                    "Primary LLM provider '%s' failed after retries; failing over to '%s'",
+                    provider,
+                    providers[p_idx + 1],
+                )
+
+        assert last_error is not None
+        raise last_error
 
     def generate_customer_turn(
         self,
@@ -137,10 +334,13 @@ class LiveLLMService:
             "format_instructions": customer_simulation_parser.get_format_instructions(),
         }
 
-        def run_provider(provider: str) -> CustomerSimulationOutput:
-            response = (SIMULATOR_PROMPT | self._get_llm_client(provider)).invoke(prompt_values)
+        def run_provider(provider: str, model_name: Optional[str] = None) -> CustomerSimulationOutput:
+            response = (SIMULATOR_PROMPT | self._get_llm_client(provider, model_name)).invoke(prompt_values)
             raw_json = extract_json_from_response(_clean_content(response.content))
-            data = json.loads(raw_json)
+            data = _normalize_enum_fields(
+                json.loads(raw_json),
+                ("current_emotion", "conversation_state"),
+            )
             data["turn_number"] = customer_turn
             return CustomerSimulationOutput.model_validate(data)
 
@@ -162,11 +362,14 @@ class LiveLLMService:
             "format_instructions": turn_analysis_parser.get_format_instructions(),
         }
 
-        def run_provider(provider: str) -> TurnAnalysis:
-            response = (TURN_ANALYSIS_PROMPT | self._get_llm_client(provider)).invoke(prompt_values)
-            return turn_analysis_parser.parse(
-                extract_json_from_response(_clean_content(response.content))
+        def run_provider(provider: str, model_name: Optional[str] = None) -> TurnAnalysis:
+            response = (TURN_ANALYSIS_PROMPT | self._get_llm_client(provider, model_name)).invoke(prompt_values)
+            raw_json = extract_json_from_response(_clean_content(response.content))
+            data = _normalize_enum_fields(
+                json.loads(raw_json),
+                ("intent", "emotion", "satisfaction_trend"),
             )
+            return TurnAnalysis.model_validate(data)
 
         return self._invoke_live_model(run_provider)
 
@@ -185,8 +388,8 @@ class LiveLLMService:
             "conversation_history": format_conversation_history(messages),
         }
 
-        def run_provider(provider: str) -> str:
-            response = (KNOWLEDGE_QUERY_PROMPT | self._get_llm_client(provider)).invoke(prompt_values)
+        def run_provider(provider: str, model_name: Optional[str] = None) -> str:
+            response = (KNOWLEDGE_QUERY_PROMPT | self._get_llm_client(provider, model_name)).invoke(prompt_values)
             query = _clean_content(response.content).strip().strip('"')
             if not query:
                 raise ValueError("The knowledge query rewriter returned an empty query")
@@ -215,26 +418,37 @@ class LiveLLMService:
             {
                 "chunk_id": str(chunk.get("id") or chunk.get("chunk_id") or ""),
                 "source": str(chunk.get("source") or "unknown"),
-                "score": chunk.get("score", 0.0),
-                "content": str(chunk.get("content") or chunk.get("snippet") or ""),
+                "score": round(float(chunk.get("score", 0.0) or 0.0), 4),
+                "content": str(chunk.get("content") or chunk.get("snippet") or "")[:550],
                 "metadata": chunk.get("metadata") or {},
             }
             for chunk in chunks
+        ]
+        # Send only compact fields in the LLM prompt to stay well under Groq TPM budgets
+        prompt_chunks = [
+            {
+                "chunk_id": c["chunk_id"],
+                "source": c["source"],
+                "title": str(c["metadata"].get("title") or c["metadata"].get("document_title") or c["source"].rsplit("/", 1)[-1]),
+                "section": str(c["metadata"].get("section") or c["metadata"].get("page") or ""),
+                "score": c["score"],
+                "content": c["content"],
+            }
+            for c in chunk_context
         ]
         prompt_values = {
             "query_used": query_used,
             "product_name": _get_field(session, "product_name") or "Product",
             "conversation_summary": conversation_summary,
             "customer_message": customer_message,
-            "chunks": json.dumps(chunk_context, ensure_ascii=False),
+            "chunks": json.dumps(prompt_chunks, ensure_ascii=False),
             "format_instructions": knowledge_selection_parser.get_format_instructions(),
         }
 
-        def run_provider(provider: str) -> KnowledgeRecommendationOutput:
-            response = (KNOWLEDGE_SELECTION_PROMPT | self._get_llm_client(provider)).invoke(prompt_values)
-            selected = knowledge_selection_parser.parse(
-                extract_json_from_response(_clean_content(response.content))
-            )
+        def run_provider(provider: str, model_name: Optional[str] = None) -> KnowledgeRecommendationOutput:
+            response = (KNOWLEDGE_SELECTION_PROMPT | self._get_llm_client(provider, model_name)).invoke(prompt_values)
+            raw_json = extract_json_from_response(_clean_content(response.content))
+            selected = knowledge_selection_parser.parse(raw_json)
             by_id = {chunk["chunk_id"]: chunk for chunk in chunk_context if chunk["chunk_id"]}
             recommendations = []
             seen = set()
@@ -301,8 +515,8 @@ class LiveLLMService:
             "older_history": format_conversation_history(older_messages),
         }
 
-        def run_provider(provider: str) -> str:
-            response = (HISTORY_SUMMARY_PROMPT | self._get_llm_client(provider)).invoke(prompt_values)
+        def run_provider(provider: str, model_name: Optional[str] = None) -> str:
+            response = (HISTORY_SUMMARY_PROMPT | self._get_llm_client(provider, model_name)).invoke(prompt_values)
             summary = _clean_content(response.content).strip()
             if not summary:
                 raise ValueError("Conversation summarization returned empty content")
@@ -358,8 +572,8 @@ class LiveLLMService:
             "format_instructions": format_instructions,
         }
 
-        def run_provider(provider: str) -> CoachingReportResponse:
-            client = self._get_llm_client(provider)
+        def run_provider(provider: str, model_name: Optional[str] = None) -> CoachingReportResponse:
+            client = self._get_llm_client(provider, model_name)
             chain = COACHING_REPORT_PROMPT | client
             response = chain.invoke(prompt_values)
             raw_text = _clean_content(response.content)

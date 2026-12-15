@@ -10,14 +10,14 @@ logger = logging.getLogger(__name__)
 try:
     from backend.app.schemas.session import SessionCreate, SessionResponse, SessionUpdate
     from backend.app.supabase_client import SessionRepository, MessageRepository
-    from backend.app.llm.llm_service import LiveLLMService
+    from backend.app.llm.llm_service import LiveLLMService, get_llm_service
     from backend.app.llm.simulator import CustomerSimulator
     from backend.app.services.turn_service import TurnService
     from backend.app.services.agent_errors import agent_failure_http_exception, is_rate_limited
 except ImportError:
     from app.schemas.session import SessionCreate, SessionResponse, SessionUpdate
     from app.supabase_client import SessionRepository, MessageRepository
-    from app.llm.llm_service import LiveLLMService
+    from app.llm.llm_service import LiveLLMService, get_llm_service
     from app.llm.simulator import CustomerSimulator
     from app.services.turn_service import TurnService
     from app.services.agent_errors import agent_failure_http_exception, is_rate_limited
@@ -33,7 +33,7 @@ class SessionService:
     ):
         self.session_repo = session_repo or SessionRepository()
         self.message_repo = message_repo or MessageRepository()
-        self.llm_service = llm_service or LiveLLMService()
+        self.llm_service = llm_service or get_llm_service()
         self.simulator = simulator or CustomerSimulator(self.llm_service)
         self.turn_service = turn_service or TurnService(
             llm_service=self.llm_service,
@@ -62,12 +62,13 @@ class SessionService:
                     e,
                 ) from e
 
-        session_dict = self.session_repo.create_session(data)
+        session_dict = await asyncio.to_thread(self.session_repo.create_session, data)
         session_id = session_dict["session_id"]
         initial_turn = None
 
         if simulation:
-            initial_message = self.message_repo.create_message(
+            initial_message = await asyncio.to_thread(
+                self.message_repo.create_message,
                 session_id=session_id,
                 sender="customer",
                 message_text=simulation.customer_message,
@@ -81,7 +82,7 @@ class SessionService:
                 )
             except Exception as e:
                 rate_limited = is_rate_limited(e)
-                if is_rate_limited(e):
+                if rate_limited:
                     logger.warning(
                         "Live model rate limit for initial turn in session %s: %s",
                         session_id,
@@ -95,13 +96,14 @@ class SessionService:
                     )
                 session_status = "completed"
                 try:
-                    if rate_limited and self.session_repo.delete_session(session_id):
-                        # The initial customer message has no complete set of
-                        # agent outputs, so discard this failed new session.
-                        # A later create starts cleanly after quota is available.
+                    if await asyncio.to_thread(self.session_repo.delete_session, session_id):
                         session_status = "deleted"
                     else:
-                        self.session_repo.update_session(session_id, {"status": "completed"})
+                        await asyncio.to_thread(
+                            self.session_repo.update_session,
+                            session_id,
+                            {"status": "completed"},
+                        )
                 except Exception:
                     logger.exception("Could not clean incomplete session %s", session_id)
                 raise agent_failure_http_exception(
@@ -111,7 +113,8 @@ class SessionService:
                     session_status=session_status,
                 ) from e
         elif data.interaction_mode == "manual":
-            initial_message = self.message_repo.create_message(
+            initial_message = await asyncio.to_thread(
+                self.message_repo.create_message,
                 session_id=session_id,
                 sender="customer",
                 message_text=data.customer_scenario,
@@ -123,7 +126,8 @@ class SessionService:
                 replay_messages = [("customer", data.customer_scenario)]
             history = []
             for sender, text in replay_messages:
-                record = self.message_repo.create_message(
+                record = await asyncio.to_thread(
+                    self.message_repo.create_message,
                     session_id=session_id,
                     sender=sender,
                     message_text=text,
@@ -158,10 +162,14 @@ class SessionService:
                 )
             session_status = "completed"
             try:
-                if rate_limited and self.session_repo.delete_session(session_id):
+                if await asyncio.to_thread(self.session_repo.delete_session, session_id):
                     session_status = "deleted"
                 else:
-                    self.session_repo.update_session(session_id, {"status": "completed"})
+                    await asyncio.to_thread(
+                        self.session_repo.update_session,
+                        session_id,
+                        {"status": "completed"},
+                    )
             except Exception:
                 logger.exception("Could not clean incomplete session %s", session_id)
             raise agent_failure_http_exception(
@@ -220,7 +228,7 @@ class SessionService:
         return [SessionResponse(**s) for s in sessions]
 
     async def get_session(self, session_id: str) -> SessionResponse:
-        session = self.session_repo.get_session(session_id)
+        session = await asyncio.to_thread(self.session_repo.get_session, session_id)
         if not session:
             raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
 

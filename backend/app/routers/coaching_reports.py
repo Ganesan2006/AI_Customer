@@ -1,3 +1,4 @@
+from functools import lru_cache
 from fastapi import APIRouter, Depends, status
 
 try:
@@ -10,6 +11,7 @@ except ImportError:
 router = APIRouter(tags=["Coaching Reports"])
 
 
+@lru_cache()
 def get_report_service() -> ReportService:
     return ReportService()
 

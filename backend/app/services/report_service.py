@@ -9,7 +9,8 @@ try:
         SessionRepository,
         MessageRepository,
     )
-    from backend.app.llm.llm_service import LiveLLMService
+    from backend.app.llm.llm_service import LiveLLMService, get_llm_service
+    from backend.app.services.agent_errors import agent_failure_http_exception
 except ImportError:
     from app.schemas.report import CoachingReportResponse
     from app.supabase_client import (
@@ -17,7 +18,8 @@ except ImportError:
         SessionRepository,
         MessageRepository,
     )
-    from app.llm.llm_service import LiveLLMService
+    from app.llm.llm_service import LiveLLMService, get_llm_service
+    from app.services.agent_errors import agent_failure_http_exception
 
 logger = logging.getLogger("backend.app.services.report_service")
 
@@ -33,7 +35,7 @@ class ReportService:
         self.report_repo = report_repo or ReportRepository()
         self.session_repo = session_repo or SessionRepository()
         self.message_repo = message_repo or MessageRepository()
-        self.llm_service = llm_service or LiveLLMService()
+        self.llm_service = llm_service or get_llm_service()
 
     def get_coaching_report(self, session_id: str) -> CoachingReportResponse:
         session = self.session_repo.get_session(session_id)
@@ -49,8 +51,13 @@ class ReportService:
         messages = self.message_repo.get_messages_for_session(session_id)
         try:
             generated = self.llm_service.generate_coaching_report(session, messages)
-        except RuntimeError as e:
-            raise HTTPException(status_code=503, detail=str(e)) from e
+        except Exception as e:
+            logger.exception("Coaching report generation failed for session %s", session_id)
+            raise agent_failure_http_exception(
+                "Coaching report generation is temporarily unavailable",
+                e,
+                session_id=session_id,
+            ) from e
 
         report_dict = generated.model_dump()
         report_dict["session_id"] = session_id

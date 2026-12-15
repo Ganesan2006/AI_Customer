@@ -43,9 +43,13 @@ class Settings:
     nvidia_base_url: str = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
     nvidia_embedding_model: str = os.getenv("NVIDIA_EMBEDDING_MODEL", "nvidia/nemotron-3.5-embed-1b")
 
-    # Groq model configuration
-    groq_api_key: str = os.getenv("GROQ_API_KEY2", "")
+    # Groq model configuration (support GROQ_API_KEY2 or GROQ_API_KEY)
+    groq_api_key: str = os.getenv("GROQ_API_KEY2") or os.getenv("GROQ_API_KEY", "")
     groq_vlm_model: str = os.getenv("GROQ_VLM_MODEL", "qwen/qwen3.8-27b")
+
+    # Resilience & timeout settings
+    request_timeout: float = float(os.getenv("RAG_REQUEST_TIMEOUT", "30.0"))
+    max_retries: int = int(os.getenv("RAG_MAX_RETRIES", "3"))
 
     # Vision-Language Model (VLM) for Image Text & Document Extraction
     vlm_max_tokens: int = int(os.getenv("VLM_MAX_TOKENS", "1024"))

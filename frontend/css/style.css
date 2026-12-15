@@ -168,6 +168,8 @@ a {
 }
 
 .status-dot.live { background: var(--success); }
+.status-dot.degraded { background: var(--warning); }
+.status-dot.offline { background: var(--danger); }
 
 .btn-mode-toggle {
   background: rgba(255, 255, 255, 0.14);

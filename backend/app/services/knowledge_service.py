@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
@@ -18,9 +20,11 @@ except ImportError:
     from app.supabase_client import KnowledgeRepository, DocumentStorage
 
 try:
-    from backend.app.services.rag_client import RAGServiceClient
+    from backend.app.services.rag_client import RAGServiceClient, get_rag_client
 except ImportError:
-    from app.services.rag_client import RAGServiceClient
+    from app.services.rag_client import RAGServiceClient, get_rag_client
+
+logger = logging.getLogger("backend.app.services.knowledge_service")
 
 
 ALLOWED_EXTENSIONS = {
@@ -63,7 +67,7 @@ class KnowledgeService:
     ):
         self.knowledge_repo = knowledge_repo or KnowledgeRepository()
         self.storage = storage or DocumentStorage()
-        self.rag_client = rag_client or RAGServiceClient()
+        self.rag_client = rag_client or get_rag_client()
 
     async def upload_document(self, file: UploadFile) -> KnowledgeDocResponse:
         filename = file.filename or "uploaded_file.txt"
@@ -93,17 +97,37 @@ class KnowledgeService:
         ctype = file.content_type or CONTENT_TYPE_MAP.get(ext, "application/octet-stream")
 
         # 1. Upload to Supabase Storage
-        self.storage.upload_file(storage_path, content_bytes, content_type=ctype)
+        await asyncio.to_thread(
+            self.storage.upload_file,
+            storage_path,
+            content_bytes,
+            content_type=ctype,
+        )
 
         # 2. Ingest into RAG Service via URL call with SYSTEM verification
-        ingest_result = await self.rag_client.ingest_uploaded_files(
-            [(filename, content_bytes)], session_id="SYSTEM"
-        )
-        if not ingest_result.get("success"):
-            raise RuntimeError(ingest_result.get("message") or "RAG ingestion failed")
+        try:
+            ingest_result = await self.rag_client.ingest_uploaded_files(
+                [(filename, content_bytes)], session_id="SYSTEM"
+            )
+            if not ingest_result.get("success"):
+                raise RuntimeError(ingest_result.get("message") or "RAG ingestion failed")
+        except Exception as exc:
+            # Roll back orphaned storage object when RAG ingestion fails
+            try:
+                await asyncio.to_thread(self.storage.delete_file, storage_path)
+            except Exception:
+                logger.warning("Failed to clean up storage object %s after RAG error", storage_path)
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "message": f"Knowledge indexing failed: {exc}",
+                    "retryable": True,
+                },
+            ) from exc
 
         # 3. Save to knowledge repository
-        doc_record = self.knowledge_repo.create_document(
+        doc_record = await asyncio.to_thread(
+            self.knowledge_repo.create_document,
             document_id=document_id,
             filename=filename,
             file_type=ext,
@@ -122,10 +146,13 @@ class KnowledgeService:
         if not doc:
             raise HTTPException(status_code=404, detail=f"Document '{document_id}' not found")
 
-        # 1. Remove storage asset
+        # 1. Remove storage asset (best-effort if already deleted)
         storage_path = doc.get("storage_path")
         if storage_path:
-            self.storage.delete_file(storage_path)
+            try:
+                self.storage.delete_file(storage_path)
+            except Exception as exc:
+                logger.warning("Storage deletion warning for %s: %s", storage_path, exc)
         # 2. Delete from repository
         self.knowledge_repo.delete_document(document_id)
 

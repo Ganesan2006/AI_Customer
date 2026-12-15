@@ -1,3 +1,4 @@
+from functools import lru_cache
 import logging
 from typing import Dict, Any, List, Optional
 from fastapi import APIRouter, Depends, Query, HTTPException, status
@@ -6,12 +7,12 @@ from pydantic import BaseModel
 
 try:
     from backend.app.schemas.report import CoachingReportResponse
-    from backend.app.services.report_service import ReportService
-    from backend.app.services.session_service import SessionService
+    from backend.app.routers.coaching_reports import get_report_service
+    from backend.app.routers.sessions import get_session_service
 except ImportError:
     from app.schemas.report import CoachingReportResponse
-    from app.services.report_service import ReportService
-    from app.services.session_service import SessionService
+    from app.routers.coaching_reports import get_report_service
+    from app.routers.sessions import get_session_service
 
 logger = logging.getLogger("backend.app.routers.analytics")
 router = APIRouter(tags=["Analytics & Manager Coaching Override"])
@@ -32,22 +33,14 @@ class AnalyticsTrendResponse(BaseModel):
     daily_satisfaction_trends: List[Dict[str, Any]]
 
 
-def get_report_service() -> ReportService:
-    return ReportService()
-
-
-def get_session_service() -> SessionService:
-    return SessionService()
-
-
 @router.get(
     "/analytics/trends",
     response_model=AnalyticsTrendResponse,
     summary="Retrieve agent performance metrics, sentiment distribution, and trends",
 )
 def get_analytics_trends(
-    session_service: SessionService = Depends(get_session_service),
-    report_service: ReportService = Depends(get_report_service),
+    session_service=Depends(get_session_service),
+    report_service=Depends(get_report_service),
 ) -> AnalyticsTrendResponse:
     sessions = session_service.list_sessions(limit=500)
     total = len(sessions)
@@ -90,7 +83,7 @@ def get_analytics_trends(
 def export_coaching_report(
     session_id: str,
     format: str = Query("html", pattern="^(html|json)$"),
-    service: ReportService = Depends(get_report_service),
+    service=Depends(get_report_service),
 ):
     if format == "html":
         html_content = service.export_report_html(session_id)
@@ -107,7 +100,7 @@ def export_coaching_report(
 def override_coaching_report(
     session_id: str,
     payload: ManagerOverrideRequest,
-    service: ReportService = Depends(get_report_service),
+    service=Depends(get_report_service),
 ) -> CoachingReportResponse:
     updates = {}
     if payload.evaluation_score is not None:

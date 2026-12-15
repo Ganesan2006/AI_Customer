@@ -78,7 +78,7 @@ class DocumentIngestionPipeline:
 
         # 4. Text and Markdown Documents
         elif suffix in TEXT_EXTENSIONS:
-            loader = TextLoader(str(path), encoding="utf-8")
+            loader = TextLoader(str(path), encoding="utf-8", autodetect_encoding=True)
             docs = loader.load()
 
         # 5. Structured JSON Files

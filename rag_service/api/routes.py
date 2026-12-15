@@ -2,6 +2,7 @@
 FastAPI Routes for Document Ingestion and Hybrid Information Retrieval.
 """
 
+import asyncio
 from typing import List, Optional
 from fastapi import APIRouter, UploadFile, File, Form, Depends, HTTPException, status
 
@@ -17,8 +18,9 @@ from ..service import RAGService
 from ..parsers.vlm_image_parser import VLMImageParser
 
 
-# Global singleton instance of RAGService
+# Global singleton instances
 _rag_service_instance: RAGService | None = None
+_vlm_parser_instance: VLMImageParser | None = None
 
 
 def get_rag_service() -> RAGService:
@@ -27,6 +29,14 @@ def get_rag_service() -> RAGService:
     if _rag_service_instance is None:
         _rag_service_instance = RAGService()
     return _rag_service_instance
+
+
+def get_vlm_parser() -> VLMImageParser:
+    """Cached dependency provider for VLMImageParser."""
+    global _vlm_parser_instance
+    if _vlm_parser_instance is None:
+        _vlm_parser_instance = VLMImageParser()
+    return _vlm_parser_instance
 
 
 router = APIRouter(prefix="/api/v1", tags=["RAG Knowledge Base & Hybrid Retrieval"])
@@ -64,7 +74,13 @@ async def upload_documents(
         file_payloads.append((file.filename or "unknown_file", content))
 
     # Process and index asynchronously without blocking the FastAPI event loop
-    response = await service.ingest_uploaded_files(file_payloads)
+    try:
+        response = await service.ingest_uploaded_files(file_payloads)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Document ingestion temporarily unavailable: {exc}",
+        ) from exc
     response.session_id = session_id
 
     if not response.success:
@@ -116,8 +132,12 @@ async def diagnose_product_image(
 ):
     try:
         content = await file.read()
-        vlm = VLMImageParser()
-        documents = vlm.parse_image_bytes(content, filename=file.filename or "uploaded_image.png")
+        vlm = get_vlm_parser()
+        documents = await asyncio.to_thread(
+            vlm.parse_image_bytes,
+            content,
+            filename=file.filename or "uploaded_image.png",
+        )
         extracted_text = "\n\n".join(document.page_content for document in documents)
         return {
             "session_id": session_id,

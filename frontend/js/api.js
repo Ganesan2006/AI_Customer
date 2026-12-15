@@ -19,26 +19,51 @@
 
   const PRODUCTION_BACKEND_URL = 'https://ai-customer-backend-t3e5.onrender.com';
   const LEGACY_BACKEND_URLS = ['https://ai-customer-backend-sqq8.onrender.com'];
+  const GITHUB_PAGES_HOSTS = new Set(['ganesan2006.github.io', 'aliya1000.github.io']);
   const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
+
+  function isLocalHostname(hostname) {
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0';
+  }
 
   const AppConfig = {
     get BASE_URL() {
+      const hostname = window.location.hostname || '';
+      const isHttpsPage = window.location.protocol === 'https:';
       const saved = normalizeBaseUrl(localStorage.getItem('api_base_url'));
-      if (saved && !LEGACY_BACKEND_URLS.includes(saved)) {
-        return saved;
+
+      if (saved) {
+        const isLegacy = LEGACY_BACKEND_URLS.includes(saved);
+        const isInsecureOnHttps = isHttpsPage && saved.startsWith('http://');
+        if (isLegacy || isInsecureOnHttps) {
+          localStorage.removeItem('api_base_url');
+        } else {
+          return saved;
+        }
       }
-      if (saved && LEGACY_BACKEND_URLS.includes(saved)) {
-        localStorage.removeItem('api_base_url');
-      }
-      if (window.location.hostname === 'aliya1000.github.io') {
+
+      // Production GitHub Pages (https://ganesan2006.github.io/) -> Render backend
+      if (GITHUB_PAGES_HOSTS.has(hostname) || hostname.endsWith('.github.io')) {
         return PRODUCTION_BACKEND_URL;
       }
+
+      // Production Render deployment (https://ai-customer-backend-t3e5.onrender.com/)
+      if (hostname === 'ai-customer-backend-t3e5.onrender.com' || hostname.endsWith('.onrender.com')) {
+        return window.location.origin;
+      }
+
+      // Localhost FastAPI backend serving frontend directly (e.g. http://localhost:8000 or http://127.0.0.1:8000)
       if (
         window.location.origin &&
-        (window.location.protocol === 'http:' || window.location.protocol === 'https:') &&
+        (window.location.protocol === 'http:' || isHttpsPage) &&
         !['5500', '5501', '3000', '5173', '8080'].includes(window.location.port)
       ) {
         return window.location.origin;
+      }
+
+      // Local static dev server (5500/3000/5173/8080) or file:// -> target local FastAPI backend
+      if (isLocalHostname(hostname)) {
+        return `http://${hostname}:8000`;
       }
       return 'http://localhost:8000';
     },

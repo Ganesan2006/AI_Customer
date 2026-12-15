@@ -134,8 +134,14 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # 1. CORS Middleware (support configured origins + local dev origins cleanly)
-    explicit_origins = [o for o in settings.cors_origins if o != "*"]
+    # 1. CORS Middleware (support configured origins + GitHub Pages/Render + local dev origins cleanly)
+    required_prod_origins = [
+        "https://ganesan2006.github.io",
+        "https://ai-customer-backend-t3e5.onrender.com",
+    ]
+    explicit_origins = list(dict.fromkeys(
+        [o for o in settings.cors_origins if o != "*"] + required_prod_origins
+    ))
     app.add_middleware(
         CORSMiddleware,
         allow_origins=explicit_origins,

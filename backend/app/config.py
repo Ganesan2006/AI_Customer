@@ -15,6 +15,8 @@ class Settings(BaseSettings):
 
     # Allowed CORS Origins - support comma-separated strings or list of strings
     cors_origins: Union[str, List[str]] = [
+        "https://ganesan2006.github.io",
+        "https://ai-customer-backend-t3e5.onrender.com",
         "https://aliya1000.github.io",
         "http://localhost:5500",
         "http://127.0.0.1:5500",

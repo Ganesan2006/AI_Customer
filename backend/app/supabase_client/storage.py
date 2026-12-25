@@ -1,6 +1,11 @@
 from typing import Any, Dict, List, Optional
-from backend.app.config import get_settings
-from backend.app.supabase_client.client import get_supabase_client
+
+try:
+    from backend.app.config import get_settings
+    from backend.app.supabase_client.client import get_supabase_client
+except ImportError:
+    from app.config import get_settings
+    from app.supabase_client.client import get_supabase_client
 
 
 class DocumentStorage:

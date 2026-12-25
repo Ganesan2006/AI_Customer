@@ -1,7 +1,12 @@
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 import uuid
-from backend.app.schemas.report import CoachingReportCreate
-from backend.app.supabase_client.client import get_supabase_client
+
+try:
+    from backend.app.schemas.report import CoachingReportCreate
+    from backend.app.supabase_client.client import get_supabase_client
+except ImportError:
+    from app.schemas.report import CoachingReportCreate
+    from app.supabase_client.client import get_supabase_client
 
 
 class ReportRepository:
@@ -54,6 +59,16 @@ class ReportRepository:
             .execute()
         )
         return res.data[0] if res.data else None
+
+    def list_reports(self, limit: int = 500) -> List[Dict[str, Any]]:
+        res = (
+            self.client.table("coaching_reports")
+            .select("*")
+            .order("created_at", desc=True)
+            .limit(limit)
+            .execute()
+        )
+        return res.data or []
 
     def update_report(
         self, report_id: str, updates: Dict[str, Any]

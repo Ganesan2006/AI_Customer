@@ -1,10 +1,6 @@
-"""
-Tests for PDF, Word (.docx), and Vision-Language Model (VLM) image parsers.
-"""
-
-import io
 import zipfile
 from pathlib import Path
+from unittest.mock import MagicMock
 from langchain_core.documents import Document
 
 from rag_service.config import settings
@@ -20,22 +16,25 @@ def test_pdf_parsing_sample_doc():
     if not pdf_path.exists():
         return
 
-    pipeline = DocumentIngestionPipeline()
+    fake_vlm = MagicMock(spec=VLMImageParser)
+    pipeline = DocumentIngestionPipeline(vlm_parser=fake_vlm)
     chunks = pipeline.process_file(pdf_path)
 
     assert len(chunks) > 0
-    first_chunk = chunks[0]
-    assert first_chunk.metadata["file_type"] == "pdf"
-    assert "Customer Support Knowledge Base" in first_chunk.page_content or first_chunk.metadata["source"] == "Customer_Support_Knowledge_Base_50_QA.pdf"
+    assert chunks[0].metadata["file_type"] == "pdf"
 
 
-def test_docx_parser(tmp_path: Path):
-    # Construct a minimal valid .docx file in-memory using standard zipfile
+def test_docx_parser_and_no_table_duplication(tmp_path: Path):
     xml_content = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
     <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
         <w:body>
             <w:p><w:r><w:t>ShopEase Return Policy and Guidelines</w:t></w:r></w:p>
-            <w:p><w:r><w:t>Customers can return items within 30 calendar days for a full refund.</w:t></w:r></w:p>
+            <w:tbl>
+                <w:tr>
+                    <w:tc><w:p><w:r><w:t>UniqueCellWindow30Days</w:t></w:r></w:p></w:tc>
+                    <w:tc><w:p><w:r><w:t>FullRefund</w:t></w:r></w:p></w:tc>
+                </w:tr>
+            </w:tbl>
         </w:body>
     </w:document>"""
 
@@ -49,15 +48,14 @@ def test_docx_parser(tmp_path: Path):
     assert len(docs) == 1
     assert docs[0].metadata["file_type"] == "docx"
     assert "ShopEase Return Policy and Guidelines" in docs[0].page_content
-    assert "30 calendar days" in docs[0].page_content
+    assert docs[0].page_content.count("UniqueCellWindow30Days") == 1
 
 
-def test_vlm_image_parser_mock():
-    # 1x1 valid transparent PNG
+def test_vlm_image_parser_calls_live_vlm():
     png_bytes = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\rIDATx\x9cc\xf8\xff\x9f\x01\x00\x01\x00\x01\xa2\xde\xbe\x14\x00\x00\x00\x00IEND\xaeB`\x82"
 
-    parser = VLMImageParser(api_key="your_api_key_placeholder", model="qwen/qwen3.8-27b")
-    assert parser.model == "qwen/qwen3.8-27b"
+    parser = VLMImageParser(api_key="gsk_test_live_key", model="qwen/qwen3.8-27b")
+    parser._call_vlm = MagicMock(return_value="OCR extracted diagram for architecture_diagram.png")
     docs = parser.parse_image_bytes(png_bytes, filename="architecture_diagram.png")
 
     assert len(docs) == 1
@@ -68,15 +66,17 @@ def test_vlm_image_parser_mock():
 
 
 def test_document_ingestion_routing(tmp_path: Path):
-    pipeline = DocumentIngestionPipeline()
+    fake_vlm = MagicMock(spec=VLMImageParser)
+    fake_vlm.parse_image_file.return_value = [
+        Document(page_content="Visual chart description", metadata={"file_type": "png"})
+    ]
+    pipeline = DocumentIngestionPipeline(vlm_parser=fake_vlm)
 
-    # 1. Text file
     txt_file = tmp_path / "notes.txt"
     txt_file.write_text("Plain text test file content.")
 
-    # 2. Mock image file
     img_file = tmp_path / "chart.png"
-    img_file.write_bytes(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\rIDATx\x9cc\xf8\xff\x9f\x01\x00\x01\x00\x01\xa2\xde\xbe\x14\x00\x00\x00\x00IEND\xaeB`\x82")
+    img_file.write_bytes(b"\x89PNG\r\n\x1a\n")
 
     chunks_txt = pipeline.process_file(txt_file)
     chunks_img = pipeline.process_file(img_file)

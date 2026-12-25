@@ -5,13 +5,22 @@ from fastapi import APIRouter, Depends, status
 try:
     from backend.app.schemas.message import (
         MessageCreate,
+        MessageDeleteResponse,
         MessageResponse,
         SendMessageResponse,
+        SessionMessagesDeleteResponse,
         TurnOutputResponse,
     )
     from backend.app.services.message_service import MessageService
 except ImportError:
-    from app.schemas.message import MessageCreate, MessageResponse, SendMessageResponse, TurnOutputResponse
+    from app.schemas.message import (
+        MessageCreate,
+        MessageDeleteResponse,
+        MessageResponse,
+        SendMessageResponse,
+        SessionMessagesDeleteResponse,
+        TurnOutputResponse,
+    )
     from app.services.message_service import MessageService
 
 router = APIRouter(tags=["Messages"])
@@ -59,6 +68,65 @@ def list_messages(
     service: MessageService = Depends(get_message_service),
 ) -> List[MessageResponse]:
     return service.get_messages(session_id)
+
+
+@router.get(
+    "/sessions/{session_id}/messages/{message_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=MessageResponse,
+    summary="Retrieve a single message in a session",
+)
+@router.get(
+    "/sessions/{session_id}/messages/{message_id}/",
+    status_code=status.HTTP_200_OK,
+    response_model=MessageResponse,
+    include_in_schema=False,
+)
+def get_message(
+    session_id: str,
+    message_id: str,
+    service: MessageService = Depends(get_message_service),
+) -> MessageResponse:
+    return service.get_message(session_id, message_id)
+
+
+@router.delete(
+    "/sessions/{session_id}/messages/{message_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=MessageDeleteResponse,
+    summary="Delete a single message from a session",
+)
+@router.delete(
+    "/sessions/{session_id}/messages/{message_id}/",
+    status_code=status.HTTP_200_OK,
+    response_model=MessageDeleteResponse,
+    include_in_schema=False,
+)
+def delete_message(
+    session_id: str,
+    message_id: str,
+    service: MessageService = Depends(get_message_service),
+) -> MessageDeleteResponse:
+    return service.delete_message(session_id, message_id)
+
+
+@router.delete(
+    "/sessions/{session_id}/messages",
+    status_code=status.HTTP_200_OK,
+    response_model=SessionMessagesDeleteResponse,
+    summary="Clear all messages in a session",
+)
+@router.delete(
+    "/sessions/{session_id}/messages/",
+    status_code=status.HTTP_200_OK,
+    response_model=SessionMessagesDeleteResponse,
+    include_in_schema=False,
+)
+def delete_session_messages(
+    session_id: str,
+    service: MessageService = Depends(get_message_service),
+) -> SessionMessagesDeleteResponse:
+    return service.delete_session_messages(session_id)
 
 
 @router.get(

@@ -30,7 +30,6 @@ logger = logging.getLogger("backend.app.services.knowledge_service")
 ALLOWED_EXTENSIONS = {
     "PDF",
     "DOCX",
-    "DOC",
     "PNG",
     "JPG",
     "JPEG",
@@ -44,7 +43,6 @@ ALLOWED_EXTENSIONS = {
 CONTENT_TYPE_MAP = {
     "PDF": "application/pdf",
     "DOCX": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    "DOC": "application/msword",
     "PNG": "image/png",
     "JPG": "image/jpeg",
     "JPEG": "image/jpeg",
@@ -78,7 +76,7 @@ class KnowledgeService:
                 status_code=400,
                 detail=(
                     f"Unsupported file extension '.{ext}'. Allowed extensions are: "
-                    "PDF, DOCX, DOC, PNG, JPG, JPEG, WEBP, BMP, TXT, MD, MARKDOWN, JSON"
+                    "PDF, DOCX, PNG, JPG, JPEG, WEBP, BMP, TXT, MD, MARKDOWN, JSON"
                 ),
             )
 
@@ -141,19 +139,27 @@ class KnowledgeService:
         docs = self.knowledge_repo.list_documents(limit=limit)
         return [KnowledgeDocResponse(**d) for d in docs]
 
-    def delete_document(self, document_id: str) -> KnowledgeDocDeleteResponse:
-        doc = self.knowledge_repo.get_document(document_id)
+    async def delete_document(self, document_id: str) -> KnowledgeDocDeleteResponse:
+        doc = await asyncio.to_thread(self.knowledge_repo.get_document, document_id)
         if not doc:
             raise HTTPException(status_code=404, detail=f"Document '{document_id}' not found")
 
-        # 1. Remove storage asset (best-effort if already deleted)
+        # 1. Remove vectors from RAG index (best-effort if RAG is unreachable)
+        filename = doc.get("filename")
+        if filename:
+            try:
+                await self.rag_client.delete_document_vectors(str(filename), session_id="SYSTEM")
+            except Exception as exc:
+                logger.warning("RAG vector deletion warning for %s: %s", filename, exc)
+
+        # 2. Remove storage asset (best-effort if already deleted)
         storage_path = doc.get("storage_path")
         if storage_path:
             try:
-                self.storage.delete_file(storage_path)
+                await asyncio.to_thread(self.storage.delete_file, storage_path)
             except Exception as exc:
                 logger.warning("Storage deletion warning for %s: %s", storage_path, exc)
-        # 2. Delete from repository
-        self.knowledge_repo.delete_document(document_id)
+        # 3. Delete from repository
+        await asyncio.to_thread(self.knowledge_repo.delete_document, document_id)
 
         return KnowledgeDocDeleteResponse(deleted=True, document_id=document_id)

@@ -52,7 +52,19 @@ Ends an active session by setting `status` to `completed`. Repeating the request
 ## 2. Messages & Hybrid AI Agent Pipeline
 
 ### `POST /api/sessions/{id}/messages`
-Saves the employee/customer message. In simulator mode, an employee message triggers a live customer turn. For each customer message, the sentiment agent and knowledge recommendation agent run concurrently and their output is stored for that turn.
+Saves the employee/customer message. When `sender` is `"employee"`, Coaching Evaluation Mode evaluates the actual reply on Tone, Empathy, Clarity, and Accuracy (1–5 scale) against the latest customer turn's Intent & Sentiment and Knowledge Recommendation outputs. In simulator mode, an employee message also triggers a live customer turn. For each customer message, Stage 1 (Intent & Sentiment + Knowledge Recommendation) runs in parallel, followed by Stage 2 (Coaching & Response Suggestion + Escalation Risk Monitor) in parallel, and all results are stored per turn.
+
+### `POST /api/sessions/{id}/messages/stream`
+Server-Sent Events (SSE) version of message submission that streams each agent event (`reply_evaluation`, `saved_message`, `customer_message`, `turn_analysis`, `knowledge_recommendation`, `coaching_suggestion`, `escalation_risk`, `complete`) to the Live Support Console as soon as it becomes available.
+
+### `POST /api/coaching/run`
+Runs the Coaching & Response Suggestion Agent directly in either `"suggestion"` or `"evaluation"` mode using supplied `turn_analysis` and `knowledge_recommendation` outputs, returning structured JSON with `suggested_replies`, `evaluation_scores` (1–5), `issues`, and `improvement_recommendations`.
+
+### `POST /api/sessions/{id}/coaching/suggest` & `POST /api/sessions/{id}/coaching/evaluate`
+Session-scoped endpoints for Suggestion Mode and Evaluation Mode using the session's latest Stage 1 outputs.
+
+### `POST /api/escalation-risk/assess` & `POST /api/sessions/{id}/escalation-risk`
+Hybrid rule-based + LLM Escalation Risk Monitor Agent endpoints returning structured JSON (`risk_score` 0–100, `rule_score`, `llm_score`, `risk_level` Low 0–39 / Medium 40–69 / High 70–89 / Critical 90–100, `reasoning`, `contributing_signals`, `recommended_strategies`, `alert`, `alert_suppressed`, `alert_state`).
 
 **Request Body:**
 ```json

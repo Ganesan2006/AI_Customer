@@ -72,3 +72,8 @@ class SessionResponse(BaseModel):
     status: str = "active"
     created_at: str
     initial_turn: Optional[TurnOutput] = None
+
+
+class SessionDeleteResponse(BaseModel):
+    deleted: bool = True
+    session_id: str

@@ -121,6 +121,25 @@ async def retrieve_relevant_information(
         )
 
 
+@router.delete(
+    "/documents/{source:path}",
+    summary="Delete all indexed vectors for a document source",
+)
+async def delete_document_vectors(
+    source: str,
+    session_id: str = Depends(authenticate_backend_request),
+    service: RAGService = Depends(get_rag_service),
+):
+    try:
+        result = await service.delete_document(source)
+        return {"session_id": session_id, **result}
+    except Exception as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Vector deletion unavailable: {exc}",
+        ) from exc
+
+
 @router.post(
     "/multimodal/diagnose",
     summary="Extract visual content from an uploaded image with a VLM",

@@ -39,11 +39,31 @@ document.addEventListener('DOMContentLoaded', async () => {
           <td style="display:flex; gap:6px;">
             <a class="btn btn-primary btn-sm" href="live-console?session_id=${encodeURIComponent(s.session_id)}">View Conversation</a>
             <a class="btn btn-secondary btn-sm" href="coaching-report?session_id=${encodeURIComponent(s.session_id)}">Report</a>
+            <button type="button" class="btn btn-danger btn-sm" data-delete-session="${escapeHTML(s.session_id)}">Delete</button>
           </td>
         </tr>
       `;
     }).join('');
   }
+
+  tableBody.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('button[data-delete-session]');
+    if (!btn) return;
+    const sessionId = btn.getAttribute('data-delete-session');
+    if (!sessionId) return;
+    if (!window.confirm(`Delete session ${sessionId} and all of its messages? This cannot be undone.`)) return;
+
+    btn.disabled = true;
+    try {
+      await window.ApiService.deleteSession(sessionId);
+      sessions = sessions.filter((s) => s.session_id !== sessionId);
+      render();
+      showToast(`Session ${sessionId} deleted.`, 'success');
+    } catch (err) {
+      btn.disabled = false;
+      showToast(`Failed to delete session: ${err.message}`, 'error');
+    }
+  });
 
   searchInput.addEventListener('input', render);
   modeFilter.addEventListener('change', render);

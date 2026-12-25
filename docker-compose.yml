@@ -12,7 +12,7 @@ services:
     environment:
       - HOST=0.0.0.0
       - PORT=8001
-      - RAG_INTERNAL_SECRET=rag-backend-secret-key-2026
+      - RAG_INTERNAL_SECRET=${RAG_INTERNAL_SECRET:-rag-backend-secret-key-2026}
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8001/api/v1/health')\""]
       interval: 15s
@@ -36,7 +36,7 @@ services:
       - HOST=0.0.0.0
       - PORT=8000
       - RAG_SERVICE_URL=http://rag_service:8001
-      - RAG_INTERNAL_SECRET=rag-backend-secret-key-2026
+      - RAG_INTERNAL_SECRET=${RAG_INTERNAL_SECRET:-rag-backend-secret-key-2026}
       - CORS_ORIGINS=http://localhost:5500,http://127.0.0.1:5500,http://localhost:3000,http://localhost:8001
     depends_on:
       rag_service:

@@ -26,7 +26,7 @@ from .docx_parser import DocxParser
 from .vlm_image_parser import VLMImageParser
 
 IMAGE_EXTENSIONS: Set[str] = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tiff", ".gif"}
-DOC_EXTENSIONS: Set[str] = {".docx", ".doc"}
+DOC_EXTENSIONS: Set[str] = {".docx"}
 TEXT_EXTENSIONS: Set[str] = {".txt", ".md", ".markdown", ".rst"}
 
 

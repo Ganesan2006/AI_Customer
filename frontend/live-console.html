@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Live Support Console | AI Customer Support Coaching</title>
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/console.css" />
+  <link rel="stylesheet" href="css/style.css?v=4.0" />
+  <link rel="stylesheet" href="css/console.css?v=5.0" />
 </head>
 <body>
   <div class="app-layout">
@@ -51,6 +51,7 @@
           <select id="sessionSelector" style="width:220px;" aria-label="Select active session"></select>
           <span class="badge badge-neutral" id="sessionStatusBadge">No session</span>
           <button class="btn btn-danger btn-sm" id="endSessionBtn" type="button" disabled>End Session</button>
+          <button class="btn btn-secondary btn-sm" id="deleteSessionBtn" type="button" disabled title="Delete selected session">Delete Session</button>
           <a id="viewReportLink" href="coaching-report" class="btn btn-secondary btn-sm">View Report</a>
         </div>
       </header>
@@ -68,24 +69,52 @@
 
         <div id="agentLoadingIndicator" class="loading-banner hidden" style="margin-bottom:12px;">
           <span class="spinner"></span>
-          <span>Analyzing the conversation and retrieving relevant knowledge...</span>
+          <span id="agentLoadingText">Running Stage 1 & Stage 2 AI agents...</span>
+        </div>
+
+        <div id="consoleErrorBanner" class="error-banner hidden" role="alert" style="margin-bottom:12px;">
+          <span id="consoleErrorText">Unable to reach backend.</span>
+          <button type="button" class="btn btn-secondary btn-xs" id="retryLoadBtn">Retry</button>
+        </div>
+
+        <!-- High/Critical Escalation Alert Overlay -->
+        <div id="riskAlertOverlay" class="risk-alert-overlay hidden" role="alert">
+          <div class="risk-alert-content">
+            <div class="risk-alert-header">
+              <span class="risk-alert-pill" id="riskAlertBadge">HIGH ESCALATION RISK</span>
+              <strong id="riskAlertScore">Risk Score: —/100</strong>
+            </div>
+            <p id="riskAlertReasoning" class="risk-alert-reasoning"></p>
+            <div id="riskAlertTriggers" class="risk-alert-triggers"></div>
+            <div id="riskAlertStrategies" class="risk-alert-strategies"></div>
+          </div>
+          <div class="risk-alert-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="applyDeescalationBtn">Use Suggested Reply</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="copyRiskReplyBtn">Copy Reply</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="dismissRiskAlertBtn">Dismiss</button>
+          </div>
         </div>
 
         <div class="console-grid">
-          <!-- LEFT PANEL: Customer Conversation -->
+          <!-- LEFT PANEL: Conversation Window -->
           <section class="console-panel">
             <div class="panel-header">
-              <h3>Customer Conversation</h3>
-              <span class="badge badge-neutral" id="msgCountBadge">0 msgs</span>
+              <h3>Conversation Window</h3>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="badge badge-neutral" id="msgCountBadge">0 msgs</span>
+                <button class="btn btn-secondary btn-xs" id="clearMessagesBtn" type="button" disabled title="Clear all messages in this session">Clear</button>
+              </div>
             </div>
-            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-messages" id="chatMessages">
+              <div class="empty-state-box">Select a session above or type a message below to begin.</div>
+            </div>
             <div id="sessionEndedNotice" class="session-ended-notice hidden" role="status">
               This session has ended. Messages and agent runs are disabled.
             </div>
             <form class="chat-composer" id="chatForm">
               <textarea id="employeeMessageInput" placeholder="Type your support reply to the customer..." required></textarea>
               <div class="composer-actions">
-                <select id="senderRoleSelect" style="width:150px; padding:6px 8px; font-size:0.8rem;">
+                <select id="senderRoleSelect" style="width:170px; padding:6px 8px; font-size:0.8rem;">
                   <option value="employee">As Employee</option>
                   <option value="customer">As Customer (Manual)</option>
                 </select>
@@ -94,17 +123,91 @@
             </form>
           </section>
 
-          <!-- MIDDLE PANEL: Query and knowledge analysis -->
+          <!-- MIDDLE PANEL: Real-time Coaching Feed -->
           <section class="console-panel">
             <div class="panel-header">
-              <h3>AI Analysis</h3>
-              <span class="badge badge-info" id="aiOrchestrationBadge">Conversation + RAG</span>
+              <h3>Real-time Coaching Feed</h3>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <select id="turnSelector" class="turn-selector hidden" aria-label="Select turn"></select>
+                <span class="badge badge-info" id="aiOrchestrationBadge">Stage 1 + Stage 2</span>
+              </div>
             </div>
             <div class="panel-body">
-              <!-- Query Analysis -->
+              <div id="agentFallbackNotice" class="fallback-notice hidden" role="status"></div>
+
+              <!-- Stage 2: Coaching & Response Suggestion (Suggestion Mode) -->
               <div class="agent-card">
                 <div class="agent-card-header">
-                  <span class="agent-title">Intent & Sentiment Agent</span>
+                  <span class="agent-title">Coaching & Response Suggestion</span>
+                  <span class="badge badge-info" id="coachingGroundingBadge">Grounded</span>
+                </div>
+                <div class="agent-content">
+                  <div class="coaching-tip-box">
+                    <strong>Coaching Tip:</strong>
+                    <p id="coachingTipText" style="margin-top:4px;">—</p>
+                  </div>
+
+                  <div class="coaching-reply-box">
+                    <div class="coaching-reply-header">
+                      <span>Suggested Reply</span>
+                      <div class="reply-action-btns">
+                        <button type="button" class="btn btn-secondary btn-xs copy-reply-btn" id="copySuggestedReplyBtn" disabled>Copy</button>
+                        <button type="button" class="btn btn-secondary btn-xs use-reply-btn" id="useSuggestedReplyBtn" disabled>Use Reply</button>
+                      </div>
+                    </div>
+                    <p id="suggestedReplyText" class="coaching-reply-text">—</p>
+                  </div>
+
+                  <div class="coaching-reply-box">
+                    <div class="coaching-reply-header">
+                      <span>Alternative Reply</span>
+                      <div class="reply-action-btns">
+                        <button type="button" class="btn btn-secondary btn-xs copy-reply-btn" id="copyAlternativeReplyBtn" disabled>Copy</button>
+                        <button type="button" class="btn btn-secondary btn-xs use-reply-btn" id="useAlternativeReplyBtn" disabled>Use Reply</button>
+                      </div>
+                    </div>
+                    <p id="alternativeReplyText" class="coaching-reply-text">—</p>
+                  </div>
+
+                  <div id="coachingCitations" class="citation-row"></div>
+                  <p id="coachingKnowledgeGaps" class="helper-text" style="margin-top:4px;"></p>
+                </div>
+              </div>
+
+              <!-- Coaching Evaluation Mode (Evaluates Actual Agent Reply) -->
+              <div class="agent-card" id="replyEvaluationCard">
+                <div class="agent-card-header">
+                  <span class="agent-title">Agent Reply Evaluation (1–5)</span>
+                  <span class="badge badge-neutral" id="evalOverallBadge">Pending</span>
+                </div>
+                <div class="agent-content">
+                  <div class="eval-scores-grid">
+                    <div class="eval-score-pill"><span>Tone</span><strong id="evalToneScore">—</strong></div>
+                    <div class="eval-score-pill"><span>Empathy</span><strong id="evalEmpathyScore">—</strong></div>
+                    <div class="eval-score-pill"><span>Clarity</span><strong id="evalClarityScore">—</strong></div>
+                    <div class="eval-score-pill"><span>Accuracy</span><strong id="evalAccuracyScore">—</strong></div>
+                  </div>
+                  <p id="evalCoachingTip" style="margin-top:8px;">Send an employee reply to evaluate Tone, Empathy, Clarity, and Accuracy.</p>
+                  <div id="evalIssuesList" class="eval-list"></div>
+                  <div id="evalImprovementsList" class="eval-list"></div>
+                  <div id="evalImprovedReplyBox" class="coaching-reply-box hidden" style="margin-top:8px;">
+                    <div class="coaching-reply-header">
+                      <span>Improved Grounded Reply</span>
+                      <div class="reply-action-btns">
+                        <button type="button" class="btn btn-secondary btn-xs copy-reply-btn" id="copyEvalReplyBtn">Copy</button>
+                        <button type="button" class="btn btn-secondary btn-xs use-reply-btn" id="useEvalReplyBtn">Use Reply</button>
+                      </div>
+                    </div>
+                    <p id="evalImprovedReplyText" class="coaching-reply-text"></p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stage 1: Intent & Sentiment + Stage 2: Escalation Risk -->
+              <div class="agent-card">
+                <div class="agent-card-header">
+                  <span class="agent-title">Intent, Sentiment & Risk Monitor</span>
+                  <span class="badge badge-neutral" id="riskLevelBadge">Risk: —</span>
                 </div>
                 <div class="agent-content">
                   <div class="agent-kv"><span>Turn:</span><strong id="analysisTurn">—</strong></div>
@@ -113,11 +216,24 @@
                   <div class="agent-kv"><span>Frustration:</span><strong id="frustrationLevel">—</strong></div>
                   <div class="agent-kv"><span>Satisfaction trend:</span><strong id="satisfactionTrend">—</strong></div>
                   <div class="agent-kv"><span>Confidence:</span><strong id="analysisConfidence">—</strong></div>
+                  <div class="agent-kv"><span>Escalation risk:</span><strong id="escalationRiskScore">—</strong></div>
+                  <div class="agent-kv"><span>Alert status:</span><strong id="escalationAlertState">—</strong></div>
                   <p id="qaSummary" style="margin-top:6px;">—</p>
+                  <p id="riskReasoningText" class="helper-text" style="margin-top:4px;"></p>
+                  <div id="riskSignalsList" class="citation-row" style="margin-top:6px;"></div>
+                  <div id="riskStrategiesList" class="eval-list"></div>
                 </div>
               </div>
+            </div>
+          </section>
 
-              <!-- Knowledge Retrieval -->
+          <!-- RIGHT PANEL: Knowledge Recommendation Panel -->
+          <section class="console-panel">
+            <div class="panel-header">
+              <h3>Knowledge Recommendation Panel</h3>
+              <span class="badge badge-info" id="turnStateBadge">RAG Context</span>
+            </div>
+            <div class="panel-body">
               <div class="agent-card">
                 <div class="agent-card-header">
                   <span class="agent-title">Knowledge Recommendation Agent</span>
@@ -128,19 +244,11 @@
                   <p id="noRelevantResult" class="helper-text" style="margin-top:6px;"></p>
                 </div>
               </div>
-            </div>
-          </section>
-
-          <!-- RIGHT PANEL: Retrieved knowledge -->
-          <section class="console-panel">
-            <div class="panel-header">
-              <h3>Retrieved Knowledge</h3>
-              <span class="badge badge-info" id="turnStateBadge">RAG Context</span>
-            </div>
-            <div class="panel-body">
               <div>
-                <h4 style="font-size:0.84rem; margin-bottom:6px;">Recommendations</h4>
-                <div id="rightArticlesList" style="display:flex; flex-direction:column; gap:8px;">—</div>
+                <h4 style="font-size:0.84rem; margin-bottom:6px;">Retrieved Chunks & FAQs</h4>
+                <div id="rightArticlesList" style="display:flex; flex-direction:column; gap:8px;">
+                  <p class="helper-text">No recommendations for this turn yet.</p>
+                </div>
               </div>
             </div>
           </section>
@@ -149,8 +257,8 @@
     </main>
   </div>
 
-  <script src="js/api.js?v=3.0"></script>
-  <script src="js/main.js?v=3.0"></script>
-  <script src="js/console.js?v=3.0"></script>
+  <script src="js/api.js?v=5.0"></script>
+  <script src="js/main.js?v=4.0"></script>
+  <script src="js/console.js?v=6.0"></script>
 </body>
 </html>

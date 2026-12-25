@@ -1,39 +1,45 @@
-"""
-Tests for Query Rewriter module.
-"""
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
-from rag_service.retrieval.query_rewriter import QueryRewriter
+import pytest
+
+from rag_service.config import settings
+from rag_service.retrieval.query_rewriter import QueryRewriter, RewrittenQuery
 
 
-def test_query_rewriter_rule_based():
-    rewriter = QueryRewriter(use_llm_if_available=False)
+def test_query_rewriter_rewrites_query(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "groq")
+    monkeypatch.setattr(settings, "groq_api_key", "gsk_test_live_key")
 
-    raw_query = "Can you please tell me how does Pinecone handle the dotproduct distance metric and scaling?"
+    rewriter = QueryRewriter()
+    rewriter._chain = MagicMock()
+    rewriter._chain.invoke.return_value = "Pinecone dotproduct distance metric hybrid search"
+
+    raw_query = "Can you please tell me how does Pinecone handle the dotproduct distance metric?"
     result = rewriter.rewrite(raw_query)
 
+    assert isinstance(result, RewrittenQuery)
     assert result.original_query == raw_query
-    # Conversational prefix removed
-    assert not result.rewritten_query.lower().startswith("can you please tell me")
-    # Technical terms preserved
-    assert "dotproduct" in result.rewritten_query.lower() or "dotproduct" in result.sparse_keywords.lower()
-    assert "pinecone" in result.rewritten_query.lower()
-    # Entity extraction
-    assert "dotproduct" in result.extracted_entities or "Pinecone" in result.extracted_entities
+    assert "dotproduct" in result.rewritten_query
 
 
-def test_query_rewriter_entities():
-    rewriter = QueryRewriter(use_llm_if_available=False)
+def test_query_rewriter_preserves_technical_terms(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "groq")
+    monkeypatch.setattr(settings, "groq_api_key", "gsk_test_live_key")
 
-    query = "Why does PydanticOutputParser fail when parsing schema with BM25Encoder?"
-    result = rewriter.rewrite(query)
+    rewriter = QueryRewriter()
+    rewriter._chain = MagicMock()
+    rewriter._chain.invoke.return_value = "PydanticOutputParser schema validation BM25Encoder"
 
-    assert "PydanticOutputParser" in result.extracted_entities
-    assert "BM25Encoder" in result.extracted_entities
-    assert "PydanticOutputParser" in result.sparse_keywords
+    result = rewriter.rewrite("Why does PydanticOutputParser fail with BM25Encoder?")
+    assert "PydanticOutputParser" in result.rewritten_query
+    assert "BM25Encoder" in result.rewritten_query
 
 
-def test_query_rewriter_empty():
-    rewriter = QueryRewriter(use_llm_if_available=False)
-    result = rewriter.rewrite("   ")
-    assert result.original_query == ""
-    assert result.rewritten_query == ""
+def test_query_rewriter_empty_raises(monkeypatch):
+    monkeypatch.setattr(settings, "llm_provider", "groq")
+    monkeypatch.setattr(settings, "groq_api_key", "gsk_test_live_key")
+
+    rewriter = QueryRewriter()
+    with pytest.raises(ValueError, match="empty"):
+        rewriter.rewrite("   ")

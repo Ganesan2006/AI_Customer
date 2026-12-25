@@ -34,29 +34,40 @@ async def test_rag_client_retrieve_success():
 
 
 @pytest.mark.anyio
-async def test_rag_client_retrieve_graceful_fallback_when_offline():
-    client = RAGServiceClient(base_url="http://unreachable-rag-host:9999")
+async def test_rag_client_retrieve_raises_runtime_error_when_offline():
+    client = RAGServiceClient(base_url="http://unreachable-rag-host:9999", max_retries=1)
 
     with patch("httpx.AsyncClient.post", side_effect=httpx.ConnectError("Connection refused")):
-        chunks = await client.retrieve_relevant_information(
-            query="broken earcup",
-            session_id="SES-OFFLINE",
-            top_k=2
-        )
-        # Graceful fallback returns empty list without raising exception
-        assert chunks == []
+        with pytest.raises(RuntimeError, match="RAG service is unavailable"):
+            await client.retrieve_relevant_information(
+                query="broken earcup",
+                session_id="SES-OFFLINE",
+                top_k=2,
+            )
 
 
 @pytest.mark.anyio
-async def test_rag_client_diagnose_image_fallback():
-    client = RAGServiceClient(base_url="http://unreachable-rag-host:9999")
+async def test_rag_client_diagnose_image_raises_runtime_error_when_offline():
+    client = RAGServiceClient(base_url="http://unreachable-rag-host:9999", max_retries=1)
 
     with patch("httpx.AsyncClient.post", side_effect=httpx.ConnectError("Connection refused")):
-        result = await client.diagnose_image(
-            file_bytes=b"dummy-image",
-            filename="photo.jpg",
-            session_id="SES-TEST",
-            notes="Cracked headphone",
-        )
-        assert result["session_id"] == "SES-TEST"
-        assert result["status"] == "diagnosed_fallback"
+        with pytest.raises(RuntimeError, match="Image analysis service is unavailable"):
+            await client.diagnose_image(
+                file_bytes=b"dummy-image",
+                filename="photo.jpg",
+                session_id="SES-TEST",
+                notes="Cracked headphone",
+            )
+
+
+@pytest.mark.anyio
+async def test_rag_client_delete_document_vectors_success():
+    client = RAGServiceClient(base_url="http://localhost:8001", internal_secret="test-secret")
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {"deleted": True, "source": "warranty guide.pdf"}
+
+    with patch("httpx.AsyncClient.request", new_callable=AsyncMock, return_value=mock_resp) as req_mock:
+        result = await client.delete_document_vectors("warranty guide.pdf", session_id="SYSTEM")
+        assert result["deleted"] is True
+        assert "warranty%20guide.pdf" in req_mock.call_args.args[1]

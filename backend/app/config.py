@@ -1,6 +1,6 @@
 import json
 from functools import lru_cache
-from typing import Any, List, Optional, Union
+from typing import Any, List, Literal, Optional, Union
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -63,6 +63,52 @@ class Settings(BaseSettings):
     openai_api_key: Optional[str] = None
     llm_request_timeout: float = 30.0
     llm_max_retries: int = 3
+    agent_execution_timeout: float = 35.0
+
+    # Stage 2 Escalation Risk Monitor threshold (0-100)
+    escalation_risk_threshold: int = 70
+
+    # Token-efficiency & LLM optimization layer
+    token_optimization_enabled: bool = True
+    token_budget_mode: Literal["strict", "balanced", "unbounded"] = "balanced"
+    fallback_to_unoptimized_prompt: bool = True
+
+    # Dynamic per-agent input & output token budgets
+    intent_sentiment_max_input_tokens: int = 1200
+    intent_sentiment_max_output_tokens: int = 420
+    knowledge_query_max_input_tokens: int = 700
+    knowledge_query_max_output_tokens: int = 160
+    knowledge_selection_max_input_tokens: int = 1800
+    knowledge_selection_max_output_tokens: int = 650
+    coaching_suggestion_max_input_tokens: int = 2000
+    coaching_suggestion_max_output_tokens: int = 800
+    reply_evaluation_max_input_tokens: int = 2000
+    reply_evaluation_max_output_tokens: int = 850
+    escalation_risk_max_input_tokens: int = 1800
+    escalation_risk_max_output_tokens: int = 600
+    history_summary_max_output_tokens: int = 400
+
+    # Shared memory, sliding window & semantic context selection
+    memory_recent_window_messages: int = 4
+    memory_summary_trigger_messages: int = 6
+    memory_history_token_budget: int = 450
+    memory_summary_max_tokens: int = 200
+    semantic_context_top_k: int = 2
+
+    # RAG context optimization
+    rag_top_k: int = 3
+    rag_min_relevance_score: float = 0.25
+    rag_mmr_lambda: float = 0.7
+    rag_dedup_similarity_threshold: float = 0.92
+    rag_chunk_max_tokens: int = 120
+    rag_embedding_cache_size: int = 256
+
+    # Task-based model routing
+    enable_task_model_routing: bool = True
+    fast_tier_groq_model: str = "openai/gpt-oss-20b"
+    standard_tier_groq_model: str = ""
+    fast_tier_openai_model: str = "gpt-4o-mini"
+    standard_tier_openai_model: str = "gpt-4o-mini"
 
     # Pinecone / RAG settings
     pinecone_api_key: Optional[str] = None

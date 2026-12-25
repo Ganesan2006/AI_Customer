@@ -214,13 +214,14 @@ class RAGServiceClient:
                     delay = self._retry_after_seconds(exc) or (
                         min(6.0, 0.5 * (2 ** (attempt - 1)) + random.uniform(0.05, 0.25))
                     )
+                    err_desc = f"{type(exc).__name__}: {exc}" if str(exc) else type(exc).__name__
                     logger.warning(
                         "RAG request %s %s failed (attempt %d/%d): %s — retrying in %.2fs",
                         method,
                         full_url,
                         attempt,
                         self.max_retries,
-                        exc,
+                        err_desc,
                         delay,
                     )
                     await asyncio.sleep(delay)
@@ -287,8 +288,9 @@ class RAGServiceClient:
             )
             return data
         except Exception as e:
-            logger.warning("RAG service retrieval failed for session '%s': %s", session_id, e)
-            raise RuntimeError(f"RAG service is unavailable for session '{session_id}'") from e
+            err_desc = f"{type(e).__name__}: {e}" if str(e) else type(e).__name__
+            logger.warning("RAG service retrieval failed for session '%s': %s", session_id, err_desc)
+            raise RuntimeError(f"RAG service is unavailable for session '{session_id}' ({err_desc})") from e
 
     async def ingest_uploaded_files(
         self,
@@ -361,3 +363,23 @@ class RAGServiceClient:
             return res.json()
         except Exception as exc:
             raise RuntimeError(f"RAG service is unavailable at {self.base_url}") from exc
+
+    async def delete_document_vectors(
+        self,
+        filename: str,
+        session_id: str = "SYSTEM",
+    ) -> Dict[str, Any]:
+        """Calls RAG microservice: DELETE /api/v1/documents/{filename}"""
+        from urllib.parse import quote
+
+        headers = self._headers(session_id)
+        try:
+            res = await self._request_with_resilience(
+                "DELETE",
+                f"/api/v1/documents/{quote(filename, safe='')}",
+                headers=headers,
+                timeout=self.timeout,
+            )
+            return res.json()
+        except Exception as exc:
+            raise RuntimeError(f"RAG document deletion failed for '{filename}': {exc}") from exc

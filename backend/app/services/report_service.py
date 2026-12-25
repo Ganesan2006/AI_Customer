@@ -1,3 +1,4 @@
+import html
 import logging
 from typing import Optional
 from fastapi import HTTPException
@@ -81,14 +82,15 @@ class ReportService:
     def export_report_html(self, session_id: str) -> str:
         report = self.get_coaching_report(session_id)
         session = self.session_repo.get_session(session_id) or {}
-        strengths_html = "".join(f"<li>{s}</li>" for s in report.strengths)
-        improvements_html = "".join(f"<li>{i}</li>" for i in report.areas_for_improvement)
-        recs_html = "".join(f"<li>{r}</li>" for r in report.recommendations)
+        esc = html.escape
+        strengths_html = "".join(f"<li>{esc(str(s))}</li>" for s in report.strengths)
+        improvements_html = "".join(f"<li>{esc(str(i))}</li>" for i in report.areas_for_improvement)
+        recs_html = "".join(f"<li>{esc(str(r))}</li>" for r in report.recommendations)
 
         return f"""<!DOCTYPE html>
 <html>
 <head>
-    <title>Coaching Report - {report.report_id}</title>
+    <title>Coaching Report - {esc(str(report.report_id))}</title>
     <style>
         body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; max-width: 800px; margin: 40px auto; padding: 20px; color: #1e293b; }}
         .header {{ border-bottom: 2px solid #e2e8f0; padding-bottom: 16px; margin-bottom: 24px; }}
@@ -102,13 +104,13 @@ class ReportService:
 <body>
     <div class="header">
         <h1>Support Coaching Report</h1>
-        <p>Session ID: <strong>{session_id}</strong> | Product: <strong>{session.get('product_name', 'N/A')}</strong></p>
-        <p>Evaluation Score: <span class="score">{report.evaluation_score}/100</span> | Sentiment: <span class="badge">{report.customer_sentiment}</span></p>
+        <p>Session ID: <strong>{esc(str(session_id))}</strong> | Product: <strong>{esc(str(session.get('product_name', 'N/A')))}</strong></p>
+        <p>Evaluation Score: <span class="score">{report.evaluation_score}/100</span> | Sentiment: <span class="badge">{esc(str(report.customer_sentiment))}</span></p>
     </div>
     <h2>Conversation Summary</h2>
-    <p>{report.conversation_summary}</p>
+    <p>{esc(str(report.conversation_summary))}</p>
     <h2>Employee Evaluation</h2>
-    <p>{report.employee_evaluation}</p>
+    <p>{esc(str(report.employee_evaluation))}</p>
     <h2>Strengths</h2>
     <ul>{strengths_html}</ul>
     <h2>Areas for Improvement</h2>

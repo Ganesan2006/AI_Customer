@@ -43,7 +43,11 @@ class DocxParser:
     def _extract_text_from_docx_bytes(self, file_bytes: bytes, filename: str = "document.docx") -> str:
         """Extracts text content by reading word/document.xml inside the .docx zip container."""
         try:
-            with zipfile.ZipFile(io.BytesIO(file_bytes)) as docx_zip:
+            buf = io.BytesIO(file_bytes)
+            if not zipfile.is_zipfile(buf):
+                raise ValueError(f"'{filename}' is not a valid .docx archive")
+            buf.seek(0)
+            with zipfile.ZipFile(buf) as docx_zip:
                 if "word/document.xml" not in docx_zip.namelist():
                     raise ValueError(f"'{filename}' does not contain a Word document body")
 
@@ -52,36 +56,31 @@ class DocxParser:
             tree = ET.fromstring(xml_data)
             # OpenXML Namespace for WordprocessingML
             w_namespace = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+            body = tree.find(f"{w_namespace}body")
+            if body is None:
+                body = tree
 
-            paragraphs: List[str] = []
+            blocks: List[str] = []
+            for child in body:
+                if child.tag == f"{w_namespace}p":
+                    run_texts = [t.text for t in child.iter(f"{w_namespace}t") if t.text]
+                    if run_texts:
+                        line = "".join(run_texts).strip()
+                        if line:
+                            blocks.append(line)
+                elif child.tag == f"{w_namespace}tbl":
+                    table_rows = []
+                    for row in child.findall(f".//{w_namespace}tr"):
+                        row_cells = []
+                        for cell in row.findall(f".//{w_namespace}tc"):
+                            cell_texts = [t.text for t in cell.iter(f"{w_namespace}t") if t.text]
+                            row_cells.append("".join(cell_texts).strip())
+                        if any(row_cells):
+                            table_rows.append(" | ".join(row_cells))
+                    if table_rows:
+                        blocks.append("\n[Table Data]\n" + "\n".join(table_rows))
 
-            # Extract paragraphs and tables
-            for p in tree.iter(f"{w_namespace}p"):
-                # Collect text runs inside this paragraph
-                run_texts = [
-                    t.text for t in p.iter(f"{w_namespace}t") if t.text
-                ]
-                if run_texts:
-                    line = "".join(run_texts).strip()
-                    if line:
-                        paragraphs.append(line)
-
-            # Also check for table cells if any
-            for table in tree.iter(f"{w_namespace}tbl"):
-                table_rows = []
-                for row in table.iter(f"{w_namespace}tr"):
-                    row_cells = []
-                    for cell in row.iter(f"{w_namespace}tc"):
-                        cell_texts = [
-                            t.text for t in cell.iter(f"{w_namespace}t") if t.text
-                        ]
-                        row_cells.append("".join(cell_texts).strip())
-                    if any(row_cells):
-                        table_rows.append(" | ".join(row_cells))
-                if table_rows:
-                    paragraphs.append("\n[Table Data]\n" + "\n".join(table_rows))
-
-            return "\n\n".join(paragraphs).strip()
+            return "\n\n".join(blocks).strip()
 
         except Exception as e:
             raise ValueError(f"Could not parse Word document '{filename}'") from e

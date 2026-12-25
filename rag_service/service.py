@@ -145,6 +145,13 @@ class RAGService:
                     files=files_meta,
                 )
 
+            # Clear stale vectors for re-uploaded filenames so shorter replacements don't leave orphans
+            for meta in files_meta:
+                try:
+                    self.indexer.delete_by_source(meta.filename)
+                except Exception as exc:
+                    logger.warning("Pre-upsert vector cleanup skipped for '%s': %s", meta.filename, exc)
+
             # Fit BM25 and upsert to Pinecone
             total_upserted = self.indexer.index_documents(all_chunks)
 
@@ -270,3 +277,13 @@ class RAGService:
             dimension=settings.embedding_dimension,
             metric="dotproduct",
         )
+
+    async def delete_document(self, source: str) -> Dict[str, Any]:
+        """Remove all indexed chunks for a document source from Pinecone."""
+        return await asyncio.to_thread(self._sync_delete_document, source)
+
+    def _sync_delete_document(self, source: str) -> Dict[str, Any]:
+        self._ensure_ready()
+        assert self.indexer is not None
+        self.indexer.delete_by_source(source)
+        return {"deleted": True, "source": source}

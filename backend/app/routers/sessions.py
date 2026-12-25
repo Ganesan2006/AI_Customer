@@ -3,10 +3,20 @@ from typing import List
 from fastapi import APIRouter, Depends, status
 
 try:
-    from backend.app.schemas.session import SessionCreate, SessionResponse, SessionUpdate
+    from backend.app.schemas.session import (
+        SessionCreate,
+        SessionDeleteResponse,
+        SessionResponse,
+        SessionUpdate,
+    )
     from backend.app.services.session_service import SessionService
 except ImportError:
-    from app.schemas.session import SessionCreate, SessionResponse, SessionUpdate
+    from app.schemas.session import (
+        SessionCreate,
+        SessionDeleteResponse,
+        SessionResponse,
+        SessionUpdate,
+    )
     from app.services.session_service import SessionService
 
 router = APIRouter(tags=["Sessions"])
@@ -99,3 +109,22 @@ def end_session(
     service: SessionService = Depends(get_session_service),
 ) -> SessionResponse:
     return service.end_session(session_id)
+
+
+@router.delete(
+    "/sessions/{session_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=SessionDeleteResponse,
+    summary="Delete a support session and its transcript",
+)
+@router.delete(
+    "/sessions/{session_id}/",
+    status_code=status.HTTP_200_OK,
+    response_model=SessionDeleteResponse,
+    include_in_schema=False,
+)
+def delete_session(
+    session_id: str,
+    service: SessionService = Depends(get_session_service),
+) -> SessionDeleteResponse:
+    return service.delete_session(session_id)

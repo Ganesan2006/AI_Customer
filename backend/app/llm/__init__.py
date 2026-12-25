@@ -1,10 +1,17 @@
 from .llm_service import LiveLLMService
 from .simulator import CustomerSimulator
-from .coaching import CoachingService
-from .agents import IntentSentimentAnalysisAgent, KnowledgeRecommendationAgent
+from .coaching import CoachingResponseSuggestionAgent, CoachingService
+from .agents import (
+    EscalationRiskMonitorAgent,
+    IntentSentimentAnalysisAgent,
+    KnowledgeRecommendationAgent,
+)
 from .prompts import (
     SIMULATOR_PROMPT,
     COACHING_REPORT_PROMPT,
+    COACHING_SUGGESTION_PROMPT,
+    ESCALATION_RISK_PROMPT,
+    REPLY_EVALUATION_PROMPT,
     TURN_ANALYSIS_PROMPT,
     KNOWLEDGE_QUERY_PROMPT,
     KNOWLEDGE_SELECTION_PROMPT,
@@ -16,11 +23,16 @@ from .prompts import (
 __all__ = [
     "LiveLLMService",
     "CustomerSimulator",
+    "CoachingResponseSuggestionAgent",
     "CoachingService",
+    "EscalationRiskMonitorAgent",
     "IntentSentimentAnalysisAgent",
     "KnowledgeRecommendationAgent",
     "SIMULATOR_PROMPT",
     "COACHING_REPORT_PROMPT",
+    "COACHING_SUGGESTION_PROMPT",
+    "ESCALATION_RISK_PROMPT",
+    "REPLY_EVALUATION_PROMPT",
     "TURN_ANALYSIS_PROMPT",
     "KNOWLEDGE_QUERY_PROMPT",
     "KNOWLEDGE_SELECTION_PROMPT",

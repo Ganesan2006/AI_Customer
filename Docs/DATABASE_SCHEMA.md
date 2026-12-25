@@ -44,7 +44,7 @@ CREATE TABLE messages (
     FOREIGN KEY (session_id) REFERENCES sessions(session_id) ON DELETE CASCADE
 );
 
--- 4. Per-customer-turn agent outputs. The three JSON columns are saved atomically.
+-- 4. Per-customer-turn agent outputs (Stage 1 + Stage 2 + employee reply evaluation).
 CREATE TABLE agent_turn_outputs (
     message_id VARCHAR(64) PRIMARY KEY,
     session_id VARCHAR(64) NOT NULL,
@@ -52,6 +52,9 @@ CREATE TABLE agent_turn_outputs (
     customer_simulation JSON,
     turn_analysis JSON NOT NULL,
     knowledge_recommendation JSON NOT NULL,
+    coaching_suggestion JSON,
+    escalation_risk JSON,
+    reply_evaluation JSON,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE (session_id, turn_number),
     FOREIGN KEY (message_id) REFERENCES messages(message_id) ON DELETE CASCADE,

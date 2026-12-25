@@ -7,7 +7,7 @@ A high-performance, asynchronous RAG microservice designed to integrate with Fas
   - **Images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.bmp`)**: Visual text, diagram, and table extraction powered by **Groq Vision VLM** (`qwen/qwen3.8-27b`) via **`langchain-groq`**.
   - **Text & Markdown (`.txt`, `.md`, `.markdown`)**: Native recursive text splitting preserving semantic sections.
   - **Structured JSON (`.json`)**: Automatic record splitting and key-value metadata preservation.
-- **Hybrid Embeddings**: Fits BM25 sparse vectors (`pinecone-text`) and generates dense vectors using **NVIDIA Inference NIM** (`nvidia/nemotron-3.5-embed-1b`, 1024-dim MRL scaling) with automatic guardrail sanitization.
+- **Hybrid Embeddings**: Fits BM25 sparse vectors (`pinecone-text`) and generates dense vectors using **Google Gemini Embeddings** (`gemini-embedding-2-preview`, 1024-dim MRL scaling via `langchain-google-genai`).
 - **Pinecone Vector Database**: Upserts hybrid records with `dotproduct` metric and metadata attributes.
 - **Query Rewriting Engine**: Reformulates conversational user questions to remove filler noise and isolate technical terms/entities for maximum retrieval precision.
 - **Hybrid Information Retrieval**: Retrieves the top-k most relevant chunks using alpha ($\alpha$) convex combination scaling.
@@ -26,10 +26,9 @@ PINECONE_INDEX_NAME=rag-hybrid-search
 PINECONE_CLOUD=aws
 PINECONE_REGION=us-east-1
 
-# NVIDIA Inference Embeddings
-NVIDIA_API_KEY=nvapi-your_nvidia_api_key_here
-NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
-NVIDIA_EMBEDDING_MODEL=nvidia/nemotron-3.5-embed-1b
+# Google Gemini Embeddings (via langchain-google-genai)
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_EMBEDDING_MODEL=gemini-embedding-2-preview
 EMBEDDING_DIMENSION=1024
 
 # Groq Vision-Language Model (VLM) for Image Parsing (via langchain-groq)

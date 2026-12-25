@@ -65,6 +65,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!['txt', 'json'].includes(ext)) {
       document.getElementById('errReplay').textContent = 'Only .txt and .json files are supported.';
       replayFileInput.value = '';
+      replayContent = null;
+      return;
+    }
+    const maxReplayBytes = 2 * 1024 * 1024;
+    if (file.size > maxReplayBytes) {
+      document.getElementById('errReplay').textContent = 'Replay file exceeds 2 MB limit.';
+      replayFileInput.value = '';
+      replayContent = null;
       return;
     }
     const reader = new FileReader();

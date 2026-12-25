@@ -1,7 +1,12 @@
 import uuid
 from typing import Any, Dict, List, Optional, Union
-from backend.app.schemas.product import ProductCreate
-from backend.app.supabase_client.client import get_supabase_client
+
+try:
+    from backend.app.schemas.product import ProductCreate
+    from backend.app.supabase_client.client import get_supabase_client
+except ImportError:
+    from app.schemas.product import ProductCreate
+    from app.supabase_client.client import get_supabase_client
 
 
 class ProductRepository:

@@ -217,10 +217,11 @@
 
     // 1. POST /api/sessions
     async createSession(payload) {
+      const timeoutMs = payload && payload.interaction_mode === 'replay' ? 120000 : 45000;
       return httpRequest('/api/sessions', {
         method: 'POST',
         body: JSON.stringify(payload),
-        timeoutMs: 45000,
+        timeoutMs,
         maxRetries: 2,
       });
     },
@@ -243,6 +244,14 @@
       });
     },
 
+    async deleteSession(id) {
+      return httpRequest(`/api/sessions/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        timeoutMs: 15000,
+        maxRetries: 1,
+      });
+    },
+
     // 4. POST /api/sessions/{id}/messages
     async sendMessage(id, payload) {
       return httpRequest(`/api/sessions/${encodeURIComponent(id)}/messages`, {
@@ -253,11 +262,140 @@
       });
     },
 
+    // 4b. POST /api/sessions/{id}/messages/stream (Progressive SSE per-agent streaming)
+    async sendMessageStream(id, payload, onEvent) {
+      const url = `${AppConfig.BASE_URL.replace(/\/$/, '')}/api/sessions/${encodeURIComponent(id)}/messages/stream`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 90000);
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        });
+        clearTimeout(timer);
+
+        if (!res.ok) {
+          const msg = await extractErrorMessage(res);
+          const err = new Error(`API ${res.status}: ${msg}`);
+          err.status = res.status;
+          throw err;
+        }
+
+        const ctype = res.headers.get('content-type') || '';
+        if (!res.body || !ctype.includes('text/event-stream')) {
+          const fallbackData = await res.json();
+          emitConnectionState('live');
+          return fallbackData;
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let finalResult = null;
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split(/\r?\n\r?\n/);
+          buffer = frames.pop() || '';
+          for (const frame of frames) {
+            if (!frame.trim()) continue;
+            let eventName = 'message';
+            const dataLines = [];
+            for (const line of frame.split(/\r?\n/)) {
+              if (line.startsWith('event:')) {
+                eventName = line.slice(6).trim();
+              } else if (line.startsWith('data:')) {
+                dataLines.push(line.slice(5).trim());
+              }
+            }
+            if (!dataLines.length) continue;
+            const parsed = JSON.parse(dataLines.join('\n'));
+            if (eventName === 'error') {
+              const detailMsg = typeof parsed.detail === 'string'
+                ? parsed.detail
+                : (parsed.detail && (parsed.detail.message || JSON.stringify(parsed.detail))) || 'Streaming agent error';
+              const err = new Error(`API ${parsed.status_code || 500}: ${detailMsg}`);
+              err.status = parsed.status_code || 500;
+              throw err;
+            }
+            if (eventName === 'complete') {
+              finalResult = parsed;
+            }
+            if (typeof onEvent === 'function') {
+              onEvent(eventName, parsed);
+            }
+          }
+        }
+        emitConnectionState('live');
+        return finalResult;
+      } catch (err) {
+        clearTimeout(timer);
+        if (err && err.name === 'AbortError') {
+          throw new Error(`Request timed out after 90s (/api/sessions/${id}/messages/stream)`);
+        }
+        throw err;
+      }
+    },
+
+    // 4c. Coaching Suggestion & Reply Evaluation endpoints
+    async suggestCoaching(id, payload = {}) {
+      return httpRequest(`/api/sessions/${encodeURIComponent(id)}/coaching/suggest`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        timeoutMs: 45000,
+        maxRetries: 1,
+      });
+    },
+
+    async evaluateReply(id, payload) {
+      return httpRequest(`/api/sessions/${encodeURIComponent(id)}/coaching/evaluate`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        timeoutMs: 45000,
+        maxRetries: 1,
+      });
+    },
+
+    async assessEscalationRisk(id) {
+      return httpRequest(`/api/sessions/${encodeURIComponent(id)}/escalation-risk`, {
+        method: 'POST',
+        timeoutMs: 45000,
+        maxRetries: 1,
+      });
+    },
+
     // 5. GET /api/sessions/{id}/messages
     async getMessages(id) {
       return httpRequest(`/api/sessions/${encodeURIComponent(id)}/messages`, {
         timeoutMs: 15000,
         maxRetries: 2,
+      });
+    },
+
+    async getMessageById(sessionId, messageId) {
+      return httpRequest(`/api/sessions/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}`, {
+        timeoutMs: 15000,
+        maxRetries: 2,
+      });
+    },
+
+    async deleteMessage(sessionId, messageId) {
+      return httpRequest(`/api/sessions/${encodeURIComponent(sessionId)}/messages/${encodeURIComponent(messageId)}`, {
+        method: 'DELETE',
+        timeoutMs: 15000,
+        maxRetries: 1,
+      });
+    },
+
+    async deleteSessionMessages(sessionId) {
+      return httpRequest(`/api/sessions/${encodeURIComponent(sessionId)}/messages`, {
+        method: 'DELETE',
+        timeoutMs: 15000,
+        maxRetries: 1,
       });
     },
 

@@ -1,8 +1,13 @@
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Union
 import uuid
-from backend.app.schemas.knowledge import KnowledgeDocCreate
-from backend.app.supabase_client.client import get_supabase_client
+
+try:
+    from backend.app.schemas.knowledge import KnowledgeDocCreate
+    from backend.app.supabase_client.client import get_supabase_client
+except ImportError:
+    from app.schemas.knowledge import KnowledgeDocCreate
+    from app.supabase_client.client import get_supabase_client
 
 
 class KnowledgeRepository:

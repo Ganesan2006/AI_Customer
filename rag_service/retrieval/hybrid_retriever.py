@@ -1,11 +1,13 @@
 """
 Pinecone Hybrid Search Retriever.
 
-Combines Dense (OpenAI) and Sparse (BM25) vector retrieval with alpha blending.
+Combines Dense (Google Gemini via langchain-google-genai) and Sparse (BM25) vector retrieval with alpha blending.
 Implements LangChain's BaseRetriever interface for seamless LCEL integration.
 """
 
 import logging
+import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 
@@ -74,6 +76,8 @@ class PineconeHybridRetriever(BaseRetriever):
     _bm25_encoder: Optional[BM25SparseEncoder] = None
     _dense_embedder: Any = None
     _index_provider: Optional[Callable[[], Any]] = None
+    _embedding_cache: Any = None
+    _embedding_cache_lock: Any = None
 
     model_config = ConfigDict(arbitrary_types_allowed=True)
 
@@ -103,13 +107,30 @@ class PineconeHybridRetriever(BaseRetriever):
         if pinecone_index is None and index_provider is None:
             raise RuntimeError("A live Pinecone index is required for retrieval")
         self._pinecone_index = pinecone_index
+        self._embedding_cache = OrderedDict()
+        self._embedding_cache_lock = threading.Lock()
 
     def _reconnect_index(self, *_args) -> None:
         if self._index_provider is not None:
             self._pinecone_index = self._index_provider()
 
     def _get_dense_embedding(self, text: str) -> List[float]:
-        return self._dense_embedder.embed_query(text)
+        cache_key = (text or "").strip().lower()
+        cache_limit = max(0, int(getattr(settings, "embedding_cache_size", 256)))
+        if cache_limit > 0 and cache_key:
+            with self._embedding_cache_lock:
+                cached = self._embedding_cache.get(cache_key)
+                if cached is not None:
+                    self._embedding_cache.move_to_end(cache_key)
+                    return list(cached)
+
+        vec = self._dense_embedder.embed_query(text)
+        if cache_limit > 0 and cache_key:
+            with self._embedding_cache_lock:
+                self._embedding_cache[cache_key] = list(vec)
+                while len(self._embedding_cache) > cache_limit:
+                    self._embedding_cache.popitem(last=False)
+        return vec
 
     def hybrid_search(
         self,
@@ -122,24 +143,52 @@ class PineconeHybridRetriever(BaseRetriever):
         chosen_alpha = self.alpha if alpha is None else alpha
         chosen_top_k = self.top_k if top_k is None else top_k
 
-        # 1. Encode dense and sparse query representations
-        dense_vec = self._get_dense_embedding(query)
+        # 1. Encode sparse BM25 locally first (fast, offline-capable), then attempt dense embedding.
         sparse_vec = self._bm25_encoder.encode_queries(query)
         has_sparse = bool(sparse_vec.get("indices"))
 
+        dense_vec: Optional[List[float]] = None
+        dense_error: Optional[Exception] = None
+        if chosen_alpha > 0.0:
+            try:
+                dense_vec = self._get_dense_embedding(query)
+            except Exception as exc:
+                dense_error = exc
+                if not has_sparse:
+                    raise
+                logger.warning(
+                    "Dense embedding unavailable (%s); falling back to BM25 sparse-only Pinecone search for query '%s'",
+                    exc,
+                    query[:80],
+                )
+        else:
+            dense_vec = [1e-9] * settings.embedding_dimension
+
         # Pinecone rejects sparse_vector when indices is empty (e.g. stopword-only or
         # non-Latin queries). Fall back safely to dense-only or empty result for alpha=0.
-        if not has_sparse:
+        if dense_error is not None:
+            # Sparse-only fallback when Gemini dense embedding is unavailable/timed out
+            query_kwargs: Dict[str, Any] = {
+                "vector": [1e-9] * settings.embedding_dimension,
+                "sparse_vector": {
+                    "indices": list(sparse_vec.get("indices", [])),
+                    "values": list(sparse_vec.get("values", [])),
+                },
+                "top_k": chosen_top_k,
+                "include_metadata": True,
+            }
+        elif not has_sparse:
             if chosen_alpha <= 0.0:
                 logger.info("Query '%s' produced no BM25 tokens at alpha=0.0; returning empty results", query)
                 return []
             logger.info("Query '%s' produced no BM25 tokens; using dense-only Pinecone query", query)
-            query_kwargs: Dict[str, Any] = {
+            query_kwargs = {
                 "vector": dense_vec,
                 "top_k": chosen_top_k,
                 "include_metadata": True,
             }
         else:
+            assert dense_vec is not None
             scaled_dense, scaled_sparse = scale_hybrid_vectors(dense_vec, sparse_vec, chosen_alpha)
             query_kwargs = {
                 "vector": scaled_dense,

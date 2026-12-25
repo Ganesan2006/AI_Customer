@@ -28,12 +28,18 @@ class QueryRewriter:
             if not settings.groq_api_key or "your_" in settings.groq_api_key.lower() or "..." in settings.groq_api_key:
                 raise RuntimeError("GROQ_API_KEY is required because LLM_PROVIDER=groq")
             from langchain_groq import ChatGroq
+            groq_kw = (
+                {"reasoning_effort": "low"}
+                if "gpt-oss" in (settings.groq_vlm_model or "").lower()
+                else {}
+            )
             model = ChatGroq(
                 model=settings.groq_vlm_model,
                 temperature=0,
                 api_key=settings.groq_api_key,
                 timeout=settings.request_timeout,
                 max_retries=0,
+                **groq_kw,
             )
         elif settings.llm_provider == "openai":
             if not settings.openai_api_key or "your_" in settings.openai_api_key.lower() or "..." in settings.openai_api_key:

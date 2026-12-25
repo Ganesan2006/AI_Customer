@@ -14,6 +14,7 @@ try:
         sessions_router,
         messages_router,
         knowledge_router,
+        coaching_router,
         coaching_reports_router,
         products_router,
         streaming_router,
@@ -28,6 +29,7 @@ except ImportError:
         sessions_router,
         messages_router,
         knowledge_router,
+        coaching_router,
         coaching_reports_router,
         products_router,
         streaming_router,
@@ -189,6 +191,7 @@ def create_app() -> FastAPI:
     app.include_router(sessions_router, prefix=api_prefix)
     app.include_router(messages_router, prefix=api_prefix)
     app.include_router(knowledge_router, prefix=api_prefix)
+    app.include_router(coaching_router, prefix=api_prefix)
     app.include_router(coaching_reports_router, prefix=api_prefix)
     app.include_router(streaming_router, prefix=api_prefix)
     app.include_router(multimodal_router, prefix=api_prefix)

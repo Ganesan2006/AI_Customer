@@ -8,14 +8,24 @@ from fastapi import HTTPException
 logger = logging.getLogger(__name__)
 
 try:
-    from backend.app.schemas.session import SessionCreate, SessionResponse, SessionUpdate
+    from backend.app.schemas.session import (
+        SessionCreate,
+        SessionDeleteResponse,
+        SessionResponse,
+        SessionUpdate,
+    )
     from backend.app.supabase_client import SessionRepository, MessageRepository
     from backend.app.llm.llm_service import LiveLLMService, get_llm_service
     from backend.app.llm.simulator import CustomerSimulator
     from backend.app.services.turn_service import TurnService
     from backend.app.services.agent_errors import agent_failure_http_exception, is_rate_limited
 except ImportError:
-    from app.schemas.session import SessionCreate, SessionResponse, SessionUpdate
+    from app.schemas.session import (
+        SessionCreate,
+        SessionDeleteResponse,
+        SessionResponse,
+        SessionUpdate,
+    )
     from app.supabase_client import SessionRepository, MessageRepository
     from app.llm.llm_service import LiveLLMService, get_llm_service
     from app.llm.simulator import CustomerSimulator
@@ -124,6 +134,12 @@ class SessionService:
             replay_messages = self._parse_replay_transcript(data.replay_transcript or "")
             if not replay_messages:
                 replay_messages = [("customer", data.customer_scenario)]
+            max_replay_turns = 40
+            if len(replay_messages) > max_replay_turns:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Replay transcript exceeds maximum supported length of {max_replay_turns} messages",
+                )
             history = []
             for sender, text in replay_messages:
                 record = await asyncio.to_thread(
@@ -139,6 +155,15 @@ class SessionService:
                         record,
                         history,
                     )
+                elif sender == "employee" and initial_turn is not None:
+                    target_cid, evaluation = await self.turn_service.prepare_employee_reply_evaluation(
+                        session=session_dict,
+                        employee_reply=text,
+                        history=history[:-1],
+                        evaluated_message_id=str(record["message_id"]),
+                    )
+                    await self.turn_service.persist_reply_evaluation(target_cid, evaluation)
+                    initial_turn = initial_turn.model_copy(update={"reply_evaluation": evaluation})
 
         return SessionResponse(**session_dict, initial_turn=initial_turn)
 
@@ -250,7 +275,6 @@ class SessionService:
         if not session:
             raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
         if session.get("status") == "completed":
-            self.message_repo.delete_for_session(session_id)
             return SessionResponse(**session)
         if session.get("status") != "active":
             raise HTTPException(status_code=409, detail="Only active sessions can be ended")
@@ -258,8 +282,19 @@ class SessionService:
         updated = self.session_repo.update_session(session_id, {"status": "completed"})
         if not updated:
             raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
-        # A new session gets its own transcript. Once this session is explicitly
-        # ended, remove its messages; the database cascades the per-message agent
-        # outputs as well.
-        self.message_repo.delete_for_session(session_id)
+        # Preserve transcript messages and agent_turn_outputs so completed sessions
+        # can still be reviewed in Session History, exported, or used to generate reports.
         return SessionResponse(**updated)
+
+    def delete_session(self, session_id: str) -> SessionDeleteResponse:
+        session = self.session_repo.get_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
+        try:
+            self.message_repo.delete_for_session(session_id)
+        except Exception:
+            logger.debug("Pre-delete message cleanup skipped for session %s", session_id)
+        deleted = self.session_repo.delete_session(session_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
+        return SessionDeleteResponse(deleted=True, session_id=session_id)

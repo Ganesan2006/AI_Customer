@@ -1,16 +1,20 @@
 import asyncio
 import json
 import logging
-from typing import AsyncGenerator, Dict, Set
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, status
+from typing import Any, AsyncGenerator, Dict, Set
+from fastapi import APIRouter, Depends, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.responses import StreamingResponse
 
 try:
     from backend.app.routers.sessions import get_session_service
     from backend.app.routers.messages import get_message_service
+    from backend.app.schemas.message import MessageCreate
+    from backend.app.services.message_service import MessageService
 except ImportError:
     from app.routers.sessions import get_session_service
     from app.routers.messages import get_message_service
+    from app.schemas.message import MessageCreate
+    from app.services.message_service import MessageService
 
 logger = logging.getLogger("backend.app.routers.streaming")
 router = APIRouter(tags=["Real-time Streaming & WebSockets"])
@@ -89,6 +93,65 @@ async def stream_session_response(session_id: str):
         # 4. Typing indicator complete
         yield f"event: typing\ndata: {json.dumps({'status': 'idle', 'sender': 'customer'})}\n\n"
         yield f"event: done\ndata: {json.dumps({'status': 'completed'})}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@router.post(
+    "/sessions/{session_id}/messages/stream",
+    summary="Send a message and stream each Stage 1 / Stage 2 agent result as it becomes available",
+)
+async def stream_send_message(
+    session_id: str,
+    payload: MessageCreate,
+    service: MessageService = Depends(get_message_service),
+):
+    session = await asyncio.to_thread(service.session_repo.get_session, session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
+    if session.get("status", "active") != "active":
+        raise HTTPException(status_code=409, detail="This session has ended and cannot accept messages")
+    if not payload.message_text or not payload.message_text.strip():
+        raise HTTPException(status_code=422, detail="message_text cannot be empty or whitespace-only")
+
+    queue: asyncio.Queue[tuple[str, Dict[str, Any]] | None] = asyncio.Queue()
+
+    async def on_event(event_name: str, data: Dict[str, Any]) -> None:
+        await queue.put((event_name, data))
+
+    async def _runner() -> None:
+        try:
+            response = await service.send_message(session_id, payload, event_callback=on_event)
+            await queue.put(("complete", response.model_dump(mode="json")))
+        except HTTPException as exc:
+            await queue.put(("error", {"status_code": exc.status_code, "detail": exc.detail}))
+        except Exception as exc:
+            logger.exception("Streaming message pipeline failed for session %s", session_id)
+            await queue.put(("error", {"status_code": 500, "detail": str(exc)}))
+        finally:
+            await queue.put(None)
+
+    task = asyncio.create_task(_runner())
+
+    async def event_generator() -> AsyncGenerator[str, None]:
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                event_name, data = item
+                yield f"event: {event_name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+        finally:
+            if not task.done():
+                task.cancel()
 
     return StreamingResponse(
         event_generator(),

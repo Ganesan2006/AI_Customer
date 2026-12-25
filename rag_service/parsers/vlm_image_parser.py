@@ -13,7 +13,6 @@ from typing import List, Optional, Union
 
 from langchain_core.documents import Document
 from langchain_core.messages import HumanMessage
-from langchain_groq import ChatGroq
 
 from ..config import settings
 from ..resilience import retry_sync
@@ -53,6 +52,7 @@ class VLMImageParser:
     def _get_llm(self):
         if self._llm is None:
             if self.provider == "groq":
+                from langchain_groq import ChatGroq
                 self._llm = ChatGroq(
                     model=self.model,
                     api_key=self.api_key,

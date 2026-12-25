@@ -1,8 +1,43 @@
 """Translate live agent-provider failures into clear HTTP responses."""
 
+import re
 from typing import Any
 
 from fastapi import HTTPException
+
+
+def friendly_error_summary(error: Any) -> str:
+    """Return a concise, user-safe error summary without raw API JSON payloads or URLs."""
+    raw = str(error or "").strip()
+    if not raw:
+        return "Live model temporarily unavailable"
+
+    lower = raw.lower()
+    if (
+        (isinstance(error, BaseException) and is_rate_limited(error))
+        or "429" in lower
+        or "rate limit" in lower
+        or "rate_limit_exceeded" in lower
+        or "too many requests" in lower
+        or "quota" in lower
+    ):
+        retry_match = re.search(r"try again in\s+([0-9]+(?:\.[0-9]+)?[smhd]+(?:[0-9]+[smhd]+)*)", raw, re.I)
+        if retry_match:
+            return f"AI rate limit reached (retry in {retry_match.group(1)})"
+        return "AI rate limit reached"
+
+    if "timed out" in lower or "timeout" in lower:
+        return "AI request timed out"
+
+    if "unreachable" in lower or "connection" in lower or "connecterror" in lower or "503" in lower:
+        return "Service temporarily unreachable"
+
+    # Strip raw dict/JSON blobs or URLs before surfacing anything else
+    cleaned = re.sub(r"\s*-\s*\{[\s\S]*$", "", raw)
+    cleaned = re.sub(r"https?://\S+", "", cleaned).strip(" .:-")
+    if not cleaned:
+        return "Live model temporarily unavailable"
+    return cleaned[:100] + ("..." if len(cleaned) > 100 else "")
 
 
 def agent_failure_http_exception(

@@ -73,8 +73,8 @@ def list_documents(
     response_model=KnowledgeDocDeleteResponse,
     include_in_schema=False,
 )
-def delete_document(
+async def delete_document(
     document_id: str,
     service: KnowledgeService = Depends(get_knowledge_service),
 ) -> KnowledgeDocDeleteResponse:
-    return service.delete_document(document_id)
+    return await service.delete_document(document_id)

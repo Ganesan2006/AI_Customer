@@ -84,6 +84,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       try {
         const trends = await window.ApiService.getAnalyticsTrends();
+        const csatEl = document.getElementById('kpiCsat');
+        if (csatEl && trends && typeof trends.average_coaching_score === 'number') {
+          csatEl.textContent = trends.average_coaching_score > 0
+            ? `${Math.round(trends.average_coaching_score)}%`
+            : '—';
+        }
         if (trends && trends.daily_satisfaction_trends) {
           drawSatisfactionChart(trends.daily_satisfaction_trends);
         } else {

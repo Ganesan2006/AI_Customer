@@ -1,28 +1,44 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 import logging
-from typing import List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Optional
 from fastapi import HTTPException
 
 try:
-    from backend.app.schemas.message import MessageCreate, MessageResponse, SendMessageResponse
+    from backend.app.schemas.agent_outputs import ReplyEvaluationOutput
+    from backend.app.schemas.message import (
+        MessageCreate,
+        MessageDeleteResponse,
+        MessageResponse,
+        SendMessageResponse,
+        SessionMessagesDeleteResponse,
+    )
     from backend.app.supabase_client import (
         MessageRepository,
         SessionRepository,
     )
     from backend.app.llm.llm_service import LiveLLMService, get_llm_service
+    from backend.app.llm.shared_memory import SharedMemoryManager
     from backend.app.llm.simulator import CustomerSimulator
-    from backend.app.services.turn_service import TurnService
+    from backend.app.services.turn_service import EventCallback, TurnService
     from backend.app.services.agent_errors import agent_failure_http_exception, is_rate_limited
 except ImportError:
-    from app.schemas.message import MessageCreate, MessageResponse, SendMessageResponse
+    from app.schemas.agent_outputs import ReplyEvaluationOutput
+    from app.schemas.message import (
+        MessageCreate,
+        MessageDeleteResponse,
+        MessageResponse,
+        SendMessageResponse,
+        SessionMessagesDeleteResponse,
+    )
     from app.supabase_client import (
         MessageRepository,
         SessionRepository,
     )
     from app.llm.llm_service import LiveLLMService, get_llm_service
+    from app.llm.shared_memory import SharedMemoryManager
     from app.llm.simulator import CustomerSimulator
-    from app.services.turn_service import TurnService
+    from app.services.turn_service import EventCallback, TurnService
     from app.services.agent_errors import agent_failure_http_exception, is_rate_limited
 
 try:
@@ -68,7 +84,22 @@ class MessageService:
                 logger.exception("Could not remove unprocessed message %s", message_id)
         return rolled_back
 
-    async def send_message(self, session_id: str, payload: MessageCreate) -> SendMessageResponse:
+    async def _broadcast_ws(self, session_id: str, event_name: str, payload: Dict[str, Any]) -> None:
+        try:
+            try:
+                from backend.app.routers.streaming import manager
+            except ImportError:
+                from app.routers.streaming import manager
+            await manager.broadcast(session_id, {"type": event_name, **payload})
+        except Exception:
+            pass
+
+    async def send_message(
+        self,
+        session_id: str,
+        payload: MessageCreate,
+        event_callback: Optional[EventCallback] = None,
+    ) -> SendMessageResponse:
         session = await asyncio.to_thread(self.session_repo.get_session, session_id)
         if not session:
             raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
@@ -79,59 +110,100 @@ class MessageService:
         if not payload.message_text or not payload.message_text.strip():
             raise HTTPException(status_code=422, detail="message_text cannot be empty or whitespace-only")
 
-        # Prepare the next simulated customer response before persisting the
-        # employee message. If the live provider fails transiently, the caller
-        # can safely retry without creating duplicate messages in Supabase.
+        async def _emit(event_name: str, event_payload: Dict[str, Any]) -> None:
+            if event_callback is not None:
+                await event_callback(event_name, event_payload)
+            await self._broadcast_ws(session_id, event_name, event_payload)
+
+        # Prepare employee reply evaluation (Evaluation Mode) and next simulated customer
+        # response before persisting messages, so transient LLM failures remain cleanly retryable.
+        is_employee_reply = payload.sender == "employee"
         simulator_turn = (
             session.get("interaction_mode") == "simulator"
-            and payload.sender == "employee"
+            and is_employee_reply
         )
         simulated_reply: Optional[MessageResponse] = None
         simulation = None
-        if simulator_turn:
+        reply_evaluation: Optional[ReplyEvaluationOutput] = None
+        evaluated_customer_message_id: Optional[str] = None
+
+        if is_employee_reply:
             stored_history = await asyncio.to_thread(
                 self.message_repo.get_messages_for_session, session_id
             )
-            customer_turn = sum(
-                1 for item in stored_history
-                if item.get("sender") == "customer"
-            ) + 1
-            try:
-                session, compacted_history = await self.turn_service.compact_history(
-                    session,
-                    stored_history,
-                )
-                generation_history = [
-                    *compacted_history,
-                    {"sender": "employee", "message_text": payload.message_text},
-                ]
-                simulation = await asyncio.to_thread(
-                    self.simulator.generate_turn,
-                    session,
-                    generation_history,
-                    session.get("conversation_summary", ""),
-                    customer_turn,
-                )
-            except Exception as e:
-                if is_rate_limited(e):
-                    logger.warning(
-                        "Live model rate limit while preparing customer turn for session %s: %s",
-                        session_id,
-                        e,
-                    )
-                else:
-                    logger.exception(
-                        "Could not prepare the next customer turn for session %s",
-                        session_id,
-                    )
-                raise agent_failure_http_exception(
-                    "Customer turn preparation is temporarily unavailable",
-                    e,
-                    session_id=session_id,
-                    session_status="active",
-                ) from e
+            eval_task = self.turn_service.prepare_employee_reply_evaluation(
+                session=session,
+                employee_reply=payload.message_text,
+                history=stored_history,
+                event_callback=_emit,
+            )
 
-        # Persist only after the live simulator has produced a valid response.
+            if simulator_turn:
+                customer_turn = sum(
+                    1 for item in stored_history
+                    if item.get("sender") == "customer"
+                ) + 1
+                try:
+                    session, compacted_history = await self.turn_service.compact_history(
+                        session,
+                        stored_history,
+                    )
+                    generation_history = [
+                        *compacted_history,
+                        {"sender": "employee", "message_text": payload.message_text},
+                    ]
+                    sim_task = asyncio.to_thread(
+                        self.simulator.generate_turn,
+                        session,
+                        generation_history,
+                        SharedMemoryManager.as_prompt_summary(session.get("conversation_summary", "")),
+                        customer_turn,
+                    )
+                    (evaluated_customer_message_id, reply_evaluation), simulation = await asyncio.gather(
+                        eval_task,
+                        sim_task,
+                    )
+                except Exception as e:
+                    if is_rate_limited(e):
+                        logger.warning(
+                            "Live model rate limit while preparing turn for session %s: %s",
+                            session_id,
+                            e,
+                        )
+                    else:
+                        logger.exception(
+                            "Could not prepare the next customer turn or reply evaluation for session %s",
+                            session_id,
+                        )
+                    raise agent_failure_http_exception(
+                        "Customer turn preparation is temporarily unavailable",
+                        e,
+                        session_id=session_id,
+                        session_status="active",
+                    ) from e
+            else:
+                try:
+                    evaluated_customer_message_id, reply_evaluation = await eval_task
+                except Exception as e:
+                    if is_rate_limited(e):
+                        logger.warning(
+                            "Live model rate limit while evaluating reply for session %s: %s",
+                            session_id,
+                            e,
+                        )
+                    else:
+                        logger.exception(
+                            "Reply evaluation failed for session %s",
+                            session_id,
+                        )
+                    raise agent_failure_http_exception(
+                        "Reply evaluation is temporarily unavailable",
+                        e,
+                        session_id=session_id,
+                        session_status="active",
+                    ) from e
+
+        # Persist only after pre-turn live LLM calls have succeeded.
         saved_rec = await asyncio.to_thread(
             self.message_repo.create_message,
             session_id=session_id,
@@ -139,6 +211,12 @@ class MessageService:
             message_text=payload.message_text,
         )
         saved_message = MessageResponse(**saved_rec)
+        await _emit("saved_message", {"data": saved_message.model_dump(mode="json")})
+
+        if reply_evaluation is not None:
+            reply_evaluation = reply_evaluation.model_copy(
+                update={"evaluated_message_id": saved_message.message_id}
+            )
 
         if simulator_turn:
             saved_at = datetime.fromisoformat(saved_message.timestamp.replace("Z", "+00:00"))
@@ -153,10 +231,12 @@ class MessageService:
                 timestamp=sim_ts,
             )
             simulated_reply = MessageResponse(**sim_rec)
+            await _emit("customer_message", {"data": simulated_reply.model_dump(mode="json")})
 
         customer_turn_message = simulated_reply or (
             saved_message if payload.sender == "customer" else None
         )
+
         turn_output = None
         if customer_turn_message is not None:
             all_messages = await asyncio.to_thread(
@@ -172,6 +252,7 @@ class MessageService:
                     customer_message=target_record,
                     history=all_messages,
                     customer_simulation=simulation,
+                    event_callback=_emit,
                 )
             except Exception as e:
                 if is_rate_limited(e):
@@ -198,10 +279,17 @@ class MessageService:
                     session_status="active",
                 ) from e
 
+        if reply_evaluation is not None:
+            await self.turn_service.persist_reply_evaluation(
+                evaluated_customer_message_id,
+                reply_evaluation,
+            )
+
         return SendMessageResponse(
             saved_message=saved_message,
             simulated_customer_reply=simulated_reply,
             turn_output=turn_output,
+            reply_evaluation=reply_evaluation,
         )
 
     def get_messages(self, session_id: str) -> List[MessageResponse]:
@@ -210,6 +298,56 @@ class MessageService:
             raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
         messages = self.message_repo.get_messages_for_session(session_id)
         return [MessageResponse(**m) for m in messages]
+
+    def get_message(self, session_id: str, message_id: str) -> MessageResponse:
+        session = self.session_repo.get_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
+        msg = self.message_repo.get_message_by_id(message_id)
+        if not msg or str(msg.get("session_id")) != session_id:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Message '{message_id}' not found in session '{session_id}'",
+            )
+        return MessageResponse(**msg)
+
+    def delete_message(self, session_id: str, message_id: str) -> MessageDeleteResponse:
+        session = self.session_repo.get_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
+        msg = self.message_repo.get_message_by_id(message_id)
+        if not msg or str(msg.get("session_id")) != session_id:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Message '{message_id}' not found in session '{session_id}'",
+            )
+        if not self.message_repo.delete_message(message_id):
+            raise HTTPException(
+                status_code=404,
+                detail=f"Message '{message_id}' could not be deleted",
+            )
+        return MessageDeleteResponse(
+            deleted=True,
+            message_id=message_id,
+            session_id=session_id,
+        )
+
+    def delete_session_messages(self, session_id: str) -> SessionMessagesDeleteResponse:
+        session = self.session_repo.get_session(session_id)
+        if not session:
+            raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
+        existing = self.message_repo.get_messages_for_session(session_id)
+        count = len(existing)
+        self.message_repo.delete_for_session(session_id)
+        try:
+            self.session_repo.update_session(session_id, {"conversation_summary": ""})
+        except Exception:
+            logger.debug("Could not reset conversation summary for session %s", session_id)
+        return SessionMessagesDeleteResponse(
+            deleted=True,
+            session_id=session_id,
+            deleted_count=count,
+        )
 
     def get_turn_outputs(self, session_id: str):
         if not self.session_repo.get_session(session_id):

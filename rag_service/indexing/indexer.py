@@ -153,3 +153,23 @@ class PineconeHybridIndexer:
             )
 
         return total_upserted
+
+    def delete_by_source(self, source: str) -> None:
+        """Delete all vectors matching a document source filename in Pinecone."""
+        if not source or not source.strip():
+            return
+        self.ensure_index()
+        try:
+            retry_sync(
+                lambda: self.ensure_index().delete(filter={"source": {"$eq": source.strip()}}),
+                operation=f"Pinecone delete source '{source}'",
+                max_attempts=settings.max_retries,
+                logger=logger,
+                on_retry=self._init_pinecone,
+            )
+            logger.info("Deleted vectors for source '%s' from Pinecone", source)
+        except Exception as exc:
+            # Serverless indexes return 404/Namespace not found when empty; ignore cleanly
+            if "not found" in str(exc).lower() or "404" in str(exc):
+                return
+            raise

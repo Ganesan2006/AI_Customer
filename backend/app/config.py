@@ -96,8 +96,8 @@ class Settings(BaseSettings):
     semantic_context_top_k: int = 2
 
     # RAG context optimization
-    rag_top_k: int = 3
-    rag_min_relevance_score: float = 0.25
+    rag_top_k: int = 4
+    rag_min_relevance_score: float = 0.05
     rag_mmr_lambda: float = 0.7
     rag_dedup_similarity_threshold: float = 0.92
     rag_chunk_max_tokens: int = 120

@@ -183,7 +183,8 @@ class RAGContextOptimizer:
         chunk_tok_cap = int(max_chunk_tokens if max_chunk_tokens is not None else settings.rag_chunk_max_tokens)
 
         try:
-            # 1. Relevance filtering
+            # 1. Relevance filtering (preserve top-scoring non-empty chunks if Pinecone dotproduct scores all sit below min_rel)
+            non_empty_chunks: List[Dict[str, Any]] = []
             scored_chunks: List[Dict[str, Any]] = []
             filtered_low_rel = 0
             for ch in raw_chunks:
@@ -192,11 +193,23 @@ class RAGContextOptimizer:
                     filtered_low_rel += 1
                     continue
                 norm_score = _normalize_score(ch.get("score", 0.0))
+                ch["_norm_score"] = norm_score
+                non_empty_chunks.append(ch)
                 if norm_score < min_rel:
                     filtered_low_rel += 1
                     continue
-                ch["_norm_score"] = norm_score
                 scored_chunks.append(ch)
+
+            if not scored_chunks and non_empty_chunks:
+                # Dotproduct hybrid scores from Pinecone commonly sit in [0.05..0.25];
+                # retain top matches that have positive vector score or lexical overlap with query.
+                soft_matches = [
+                    ch for ch in non_empty_chunks
+                    if ch["_norm_score"] >= 0.04 or (query and self.selector.similarity(query, _chunk_content(ch)) >= 0.05)
+                ]
+                if soft_matches:
+                    scored_chunks = soft_matches
+                    filtered_low_rel = max(0, len(raw_chunks) - len(scored_chunks))
 
             if not scored_chunks:
                 return OptimizedRAGContext(

@@ -330,3 +330,48 @@ def test_friendly_error_summary_strips_raw_groq_json_and_urls():
     assert "rate_limit_exceeded" not in cleaned
     assert "AI rate limit reached" in cleaned
     assert "14m24s" in cleaned
+
+
+def test_rag_optimizer_retains_valid_low_dotproduct_pinecone_scores():
+    from backend.app.llm.rag_optimizer import RAGContextOptimizer
+
+    opt = RAGContextOptimizer()
+    pinecone_chunks = [
+        {
+            "id": "voltgo_chunk_0",
+            "source": "VoltGo_20K.docx",
+            "score": 0.1768,
+            "content": "VoltGo 20K Portable Power Bank offers a 1-year warranty and replacement for charging defects.",
+        },
+        {
+            "id": "voltgo_chunk_9",
+            "source": "VoltGo_20K.docx",
+            "score": 0.1487,
+            "content": "To claim a warranty replacement, verify the order ID and troubleshooting reset.",
+        },
+    ]
+    res = opt.optimize("VoltGo 20K power bank won't charge replacement", pinecone_chunks, min_relevance_score=0.25)
+    assert len(res.chunks) == 2
+    assert res.chunks[0]["id"] == "voltgo_chunk_0"
+
+
+@pytest.mark.anyio
+async def test_cors_preflight_allows_ipv6_lan_and_null_origins():
+    async with AsyncClient(transport=ASGITransport(app=backend_app), base_url="http://test") as client:
+        for origin in [
+            "http://[::1]:5500",
+            "http://0.0.0.0:8000",
+            "http://192.168.1.42:5500",
+            "null",
+            "https://ganesan2006.github.io",
+        ]:
+            res = await client.options(
+                "/api/sessions",
+                headers={
+                    "Origin": origin,
+                    "Access-Control-Request-Method": "POST",
+                    "Access-Control-Request-Headers": "content-type",
+                },
+            )
+            assert res.status_code == 200, f"Origin {origin} rejected: {res.text}"
+            assert res.headers.get("access-control-allow-origin") == origin

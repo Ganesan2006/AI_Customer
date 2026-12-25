@@ -136,7 +136,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
-    # 1. CORS Middleware (support configured origins + GitHub Pages/Render + local dev origins cleanly)
+    # 1. CORS Middleware (support configured origins + GitHub Pages/Render + IPv4/IPv6/LAN local dev)
     required_prod_origins = [
         "https://ganesan2006.github.io",
         "https://ai-customer-backend-t3e5.onrender.com",
@@ -144,10 +144,22 @@ def create_app() -> FastAPI:
     explicit_origins = list(dict.fromkeys(
         [o for o in settings.cors_origins if o != "*"] + required_prod_origins
     ))
+    has_wildcard = "*" in settings.cors_origins
+    origin_regex = (
+        r"^(https?://.*|null)$"
+        if has_wildcard
+        else (
+            r"^(https?://("
+            r"localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|"
+            r"192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+|"
+            r"[^/]+\.(?:github\.io|onrender\.com|local)"
+            r")(:\d+)?|null)$"
+        )
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=explicit_origins,
-        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?$",
+        allow_origin_regex=origin_regex,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

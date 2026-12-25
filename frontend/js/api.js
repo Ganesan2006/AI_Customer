@@ -23,7 +23,7 @@
   const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
 
   function isLocalHostname(hostname) {
-    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0';
+    return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0' || hostname === '[::1]';
   }
 
   const AppConfig = {
@@ -31,11 +31,26 @@
       const hostname = window.location.hostname || '';
       const isHttpsPage = window.location.protocol === 'https:';
       const saved = normalizeBaseUrl(localStorage.getItem('api_base_url'));
+      const isFastApiServed = (
+        window.location.origin &&
+        (window.location.protocol === 'http:' || isHttpsPage) &&
+        !['5500', '5501', '3000', '5173', '8080'].includes(window.location.port)
+      );
 
       if (saved) {
         const isLegacy = LEGACY_BACKEND_URLS.includes(saved);
         const isInsecureOnHttps = isHttpsPage && saved.startsWith('http://');
-        if (isLegacy || isInsecureOnHttps) {
+        let isDifferentLocalAlias = false;
+        if (isFastApiServed && isLocalHostname(hostname)) {
+          try {
+            const savedUrl = new URL(saved);
+            isDifferentLocalAlias =
+              isLocalHostname(savedUrl.hostname) &&
+              (savedUrl.port || '80') === (window.location.port || '80') &&
+              saved !== window.location.origin;
+          } catch (_) {}
+        }
+        if (isLegacy || isInsecureOnHttps || isDifferentLocalAlias) {
           localStorage.removeItem('api_base_url');
         } else {
           return saved;

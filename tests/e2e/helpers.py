@@ -68,64 +68,104 @@ def assert_valid_message(
     assert "timestamp" in msg and isinstance(msg["timestamp"], str), "Missing timestamp"
 
 
-def assert_valid_agent_outputs(outputs: Dict[str, Any]) -> None:
-    """Assert that agent_outputs contains all 6 required sections with valid schemas."""
-    assert isinstance(outputs, dict), f"Expected dict for agent_outputs, got {type(outputs)}"
+INTENTS = {
+    "billing_issue", "refund_request", "refund_status", "delivery_delay", "technical_problem",
+    "account_access", "cancellation", "complaint", "general_inquiry", "other",
+}
+EMOTIONS = {"calm", "confused", "worried", "frustrated", "angry", "satisfied"}
+TRENDS = {"improving", "stable", "declining"}
+AGENTS = {"intent_sentiment", "knowledge_recommendation", "coaching_suggestion", "escalation_risk"}
+RISK_BANDS = {"low": (0, 39), "medium": (40, 69), "high": (70, 89), "critical": (90, 100)}
 
-    # 1. supervisor
-    assert "supervisor" in outputs, "Missing 'supervisor' section in agent_outputs"
-    sup = outputs["supervisor"]
-    assert isinstance(sup, dict), "supervisor must be a dict"
-    assert "status" in sup and isinstance(sup["status"], str)
-    assert "active_pattern" in sup and isinstance(sup["active_pattern"], str)
-    assert "agents_completed" in sup and isinstance(sup["agents_completed"], int)
 
-    # 2. query_analysis
-    assert "query_analysis" in outputs, "Missing 'query_analysis' section in agent_outputs"
-    qa = outputs["query_analysis"]
-    assert isinstance(qa, dict), "query_analysis must be a dict"
-    assert "summary" in qa and isinstance(qa["summary"], str)
-    assert "intent" in qa and isinstance(qa["intent"], str)
-    assert "sentiment" in qa and isinstance(qa["sentiment"], str)
+def _assert_text(section: Dict[str, Any], *fields: str) -> None:
+    for field in fields:
+        assert isinstance(section.get(field), str) and section[field].strip(), f"'{field}' must be non-empty text"
 
-    # 3. knowledge_retrieval
-    assert "knowledge_retrieval" in outputs, "Missing 'knowledge_retrieval' section in agent_outputs"
-    kr = outputs["knowledge_retrieval"]
-    assert isinstance(kr, dict), "knowledge_retrieval must be a dict"
-    assert "summary" in kr and isinstance(kr["summary"], str)
-    assert "articles" in kr and isinstance(kr["articles"], list)
-    for art in kr["articles"]:
-        assert isinstance(art, dict), "Article entry must be a dict"
-        assert "title" in art and "source" in art and "relevance_score" in art and "snippet" in art
-        assert isinstance(art["relevance_score"], (int, float))
-    assert "faqs" in kr and isinstance(kr["faqs"], list)
-    for faq in kr["faqs"]:
-        assert isinstance(faq, dict), "FAQ entry must be a dict"
-        assert "question" in faq and "answer" in faq
-    assert "troubleshooting_steps" in kr and isinstance(kr["troubleshooting_steps"], list)
 
-    # 4. product_information
-    assert "product_information" in outputs, "Missing 'product_information' section in agent_outputs"
-    pi = outputs["product_information"]
-    assert isinstance(pi, dict), "product_information must be a dict"
-    assert "product_name" in pi and isinstance(pi["product_name"], str)
-    assert "product_category" in pi and isinstance(pi["product_category"], str)
-    assert "product_description" in pi and isinstance(pi["product_description"], str)
-    assert "warranty_status" in pi and isinstance(pi["warranty_status"], str)
+def assert_valid_reply_evaluation(
+    evaluation: Dict[str, Any],
+    expected_reply: Optional[str] = None,
+    expected_message_id: Optional[str] = None,
+) -> None:
+    """Assert that an employee reply was scored on all four dimensions with usable coaching."""
+    assert isinstance(evaluation, dict), f"Expected dict for reply_evaluation, got {type(evaluation)}"
+    assert evaluation["mode"] == "evaluation"
+    _assert_text(evaluation, "actual_reply", "coaching_tip")
+    if expected_reply is not None:
+        assert evaluation["actual_reply"] == expected_reply
+    if expected_message_id is not None:
+        assert evaluation["evaluated_message_id"] == expected_message_id
+    scores = evaluation["evaluation_scores"]
+    dimensions = [scores[d] for d in ("tone", "empathy", "clarity", "accuracy")]
+    assert all(isinstance(v, int) and 1 <= v <= 5 for v in dimensions), f"Scores out of range: {scores}"
+    assert scores["overall"] == round(sum(dimensions) / 4, 2), f"Overall is not the mean: {scores}"
+    assert isinstance(evaluation["issues"], list)
+    assert isinstance(evaluation["suggested_replies"], list) and evaluation["suggested_replies"]
+    assert evaluation["evaluation_status"]["status"] == "completed", evaluation["evaluation_status"]
 
-    # 5. response_generation
-    assert "response_generation" in outputs, "Missing 'response_generation' section in agent_outputs"
-    rg = outputs["response_generation"]
-    assert isinstance(rg, dict), "response_generation must be a dict"
-    assert "suggested_response" in rg and isinstance(rg["suggested_response"], str)
 
-    # 6. evaluation_and_coaching
-    assert "evaluation_and_coaching" in outputs, "Missing 'evaluation_and_coaching' section in agent_outputs"
-    ec = outputs["evaluation_and_coaching"]
-    assert isinstance(ec, dict), "evaluation_and_coaching must be a dict"
-    assert "evaluation_score" in ec and isinstance(ec["evaluation_score"], int)
-    assert 0 <= ec["evaluation_score"] <= 100, f"Score out of bounds: {ec['evaluation_score']}"
-    assert "tips" in ec and isinstance(ec["tips"], list)
+def assert_valid_turn_output(
+    turn: Dict[str, Any],
+    expected_message_id: Optional[str] = None,
+    expected_turn_number: Optional[int] = None,
+) -> None:
+    """Assert that every agent finished for a customer turn and returned a complete section.
+
+    Replaces the check on the old `agent_outputs` object, which the API dropped on 2026-12-13.
+    """
+    assert isinstance(turn, dict), f"Expected dict for turn_output, got {type(turn)}"
+    assert turn["message_id"].startswith("MSG-")
+    if expected_message_id is not None:
+        assert turn["message_id"] == expected_message_id
+    assert isinstance(turn["turn_number"], int) and turn["turn_number"] >= 1
+    if expected_turn_number is not None:
+        assert turn["turn_number"] == expected_turn_number
+
+    # 1. Agent run status (was: supervisor). A silent fallback must not pass as success.
+    statuses = {name: status["status"] for name, status in turn["agent_statuses"].items()}
+    assert statuses == {name: "completed" for name in AGENTS}, f"Agents did not all complete: {turn['agent_statuses']}"
+
+    # 2. Intent and sentiment (was: query_analysis)
+    analysis = turn["turn_analysis"]
+    assert analysis["intent"] in INTENTS, analysis["intent"]
+    assert analysis["emotion"] in EMOTIONS, analysis["emotion"]
+    assert analysis["satisfaction_trend"] in TRENDS, analysis["satisfaction_trend"]
+    assert isinstance(analysis["frustration_level"], int) and 0 <= analysis["frustration_level"] <= 10
+    assert 0 <= analysis["confidence"] <= 1
+    _assert_text(analysis, "reasoning")
+
+    # 3. Knowledge recommendation (was: knowledge_retrieval)
+    knowledge = turn["knowledge_recommendation"]
+    _assert_text(knowledge, "query_used")
+    assert isinstance(knowledge["summary"], str)
+    assert isinstance(knowledge["recommendations"], list)
+    assert knowledge["no_relevant_result"] is (not knowledge["recommendations"])
+    for item in knowledge["recommendations"]:
+        _assert_text(item, "chunk_id", "title", "source", "snippet", "type", "reason")
+        assert isinstance(item["relevance_score"], (int, float)) and 0 <= item["relevance_score"] <= 1
+
+    # 4. Coaching suggestion (was: response_generation)
+    coaching = turn["coaching_suggestion"]
+    _assert_text(coaching, "suggested_reply", "alternative_reply", "coaching_tip")
+    assert coaching["improvement_recommendations"], "Missing coaching recommendations"
+    known_chunks = {item["chunk_id"] for item in knowledge["recommendations"]}
+    assert set(coaching["grounded_chunk_ids"]) <= known_chunks, "Suggestion cites a chunk that was not retrieved"
+
+    # 5. Escalation risk (was: evaluation_and_coaching score, 0-100)
+    risk = turn["escalation_risk"]
+    low, high = RISK_BANDS[risk["risk_level"]]
+    assert isinstance(risk["risk_score"], int) and low <= risk["risk_score"] <= high, risk
+    assert isinstance(risk["alert"], bool)
+    _assert_text(risk, "reasoning")
+    assert risk["recommended_strategies"], "Missing escalation strategies"
+
+
+def get_turn_outputs(client, session_id: str) -> list:
+    """Return the saved agent outputs of a session, one per customer message, in turn order."""
+    response = client.get(f"/api/sessions/{session_id}/turn-outputs")
+    assert response.status_code == 200, response.text
+    return response.json()["outputs"]
 
 
 def assert_valid_coaching_report(report: Dict[str, Any], expected_session_id: Optional[str] = None) -> None:

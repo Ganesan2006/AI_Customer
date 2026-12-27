@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="266" viewBox="0 0 940 266" font-family="system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-label="Response time">
+<rect width="940" height="266" fill="#ffffff"/>
+<text x="24.0" y="30.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">Response time</text>
+<text x="24.0" y="50.0" font-size="12" fill="#191919" text-anchor="start" font-weight="600">LIVE: answers from a real model</text>
+<text x="24.0" y="68.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">Without Supabase and network time between browser and server.</text>
+<circle cx="30" cy="88" r="4" fill="#257de0" fill-opacity="0.45"/>
+<text x="42.0" y="92.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">One response</text>
+<circle cx="150" cy="88" r="4" fill="#f47230" fill-opacity="0.7"/>
+<text x="162.0" y="92.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Fallback or failure</text>
+<line x1="294.0" y1="80.0" x2="294.0" y2="96.0" stroke="#191919" stroke-width="2"/>
+<text x="302.0" y="92.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Median</text>
+<line x1="368.0" y1="80.0" x2="368.0" y2="96.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 2"/>
+<text x="376.0" y="92.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">P95</text>
+<line x1="300.0" y1="130.0" x2="300.0" y2="210.0" stroke="#e6e6e6" stroke-width="1.0"/>
+<text x="300.0" y="228.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">0</text>
+<line x1="450.0" y1="130.0" x2="450.0" y2="210.0" stroke="#e6e6e6" stroke-width="1.0"/>
+<text x="450.0" y="228.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">1000</text>
+<line x1="600.0" y1="130.0" x2="600.0" y2="210.0" stroke="#e6e6e6" stroke-width="1.0"/>
+<text x="600.0" y="228.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2000</text>
+<line x1="750.0" y1="130.0" x2="750.0" y2="210.0" stroke="#e6e6e6" stroke-width="1.0"/>
+<text x="750.0" y="228.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">3000</text>
+<line x1="900.0" y1="130.0" x2="900.0" y2="210.0" stroke="#e6e6e6" stroke-width="1.0"/>
+<text x="900.0" y="228.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">4000</text>
+<text x="600.0" y="248.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">Milliseconds</text>
+<text x="24.0" y="154.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">reply evaluation (request, n=12)</text>
+<circle cx="416.9" cy="144.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-001: 779.6 ms, live</title></circle>
+<circle cx="424.7" cy="147.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-002: 831.3 ms, live</title></circle>
+<circle cx="464.8" cy="150.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-003: 1098.5 ms, live</title></circle>
+<circle cx="468.1" cy="153.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-004: 1120.8 ms, live</title></circle>
+<circle cx="447.5" cy="156.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-005: 983.1 ms, live</title></circle>
+<circle cx="483.6" cy="144.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-006: 1224.3 ms, live</title></circle>
+<circle cx="471.6" cy="147.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-007: 1144.2 ms, live</title></circle>
+<circle cx="491.7" cy="150.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-008: 1278.1 ms, live</title></circle>
+<circle cx="795.2" cy="153.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-009: 3301.3 ms, live</title></circle>
+<circle cx="414.6" cy="156.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-010: 764.2 ms, live</title></circle>
+<circle cx="552.6" cy="144.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-011: 1684.3 ms, live</title></circle>
+<circle cx="460.5" cy="147.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-012: 1069.7 ms, live</title></circle>
+<g><line x1="466.4" y1="136.0" x2="466.4" y2="164.0" stroke="#191919" stroke-width="2"/><title>median 1110 ms</title></g>
+<g><line x1="661.8" y1="136.0" x2="661.8" y2="164.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 2"/><title>P95 2412 ms</title></g>
+<text x="24.0" y="194.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">reply evaluation (agent, n=12)</text>
+<circle cx="416.9" cy="184.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-001: 779.6 ms, live</title></circle>
+<circle cx="424.7" cy="187.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-002: 831.3 ms, live</title></circle>
+<circle cx="464.8" cy="190.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-003: 1098.5 ms, live</title></circle>
+<circle cx="468.1" cy="193.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-004: 1120.8 ms, live</title></circle>
+<circle cx="447.5" cy="196.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-005: 983.1 ms, live</title></circle>
+<circle cx="483.6" cy="184.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-006: 1224.3 ms, live</title></circle>
+<circle cx="471.6" cy="187.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-007: 1144.2 ms, live</title></circle>
+<circle cx="491.7" cy="190.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-008: 1278.1 ms, live</title></circle>
+<circle cx="795.2" cy="193.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-009: 3301.3 ms, live</title></circle>
+<circle cx="414.6" cy="196.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-010: 764.2 ms, live</title></circle>
+<circle cx="552.6" cy="184.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-011: 1684.3 ms, live</title></circle>
+<circle cx="460.5" cy="187.0" r="4" fill="#257de0" fill-opacity="0.45"><title>REPLY-012: 1069.7 ms, live</title></circle>
+<g><line x1="466.4" y1="176.0" x2="466.4" y2="204.0" stroke="#191919" stroke-width="2"/><title>median 1110 ms</title></g>
+<g><line x1="661.8" y1="176.0" x2="661.8" y2="204.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 2"/><title>P95 2412 ms</title></g>
+</svg>

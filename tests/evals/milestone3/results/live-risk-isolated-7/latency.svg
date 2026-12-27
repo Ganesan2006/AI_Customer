@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="266" viewBox="0 0 940 266" font-family="system-ui, -apple-system, Segoe UI, sans-serif" role="img" aria-label="Response time">
+<rect width="940" height="266" fill="#ffffff"/>
+<text x="24.0" y="30.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">Response time</text>
+<text x="24.0" y="50.0" font-size="12" fill="#191919" text-anchor="start" font-weight="600">LIVE: answers from a real model</text>
+<text x="24.0" y="68.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">Without Supabase and network time between browser and server.</text>
+<circle cx="30" cy="88" r="4" fill="#257de0" fill-opacity="0.45"/>
+<text x="42.0" y="92.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">One response</text>
+<circle cx="150" cy="88" r="4" fill="#f47230" fill-opacity="0.7"/>
+<text x="162.0" y="92.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Fallback or failure</text>
+<line x1="294.0" y1="80.0" x2="294.0" y2="96.0" stroke="#191919" stroke-width="2"/>
+<text x="302.0" y="92.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">Median</text>
+<line x1="368.0" y1="80.0" x2="368.0" y2="96.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 2"/>
+<text x="376.0" y="92.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">P95</text>
+<line x1="300.0" y1="130.0" x2="300.0" y2="210.0" stroke="#e6e6e6" stroke-width="1.0"/>
+<text x="300.0" y="228.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">0</text>
+<line x1="500.0" y1="130.0" x2="500.0" y2="210.0" stroke="#e6e6e6" stroke-width="1.0"/>
+<text x="500.0" y="228.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">500</text>
+<line x1="700.0" y1="130.0" x2="700.0" y2="210.0" stroke="#e6e6e6" stroke-width="1.0"/>
+<text x="700.0" y="228.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">1000</text>
+<line x1="900.0" y1="130.0" x2="900.0" y2="210.0" stroke="#e6e6e6" stroke-width="1.0"/>
+<text x="900.0" y="228.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">1500</text>
+<text x="600.0" y="248.0" font-size="12" fill="#666666" text-anchor="middle" font-weight="400">Milliseconds</text>
+<text x="24.0" y="154.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">customer turn (request, n=35)</text>
+<circle cx="565.8" cy="144.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T1: 664.6 ms, live</title></circle>
+<circle cx="736.7" cy="147.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T2: 1091.8 ms, live</title></circle>
+<circle cx="627.1" cy="150.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T3: 817.7 ms, live</title></circle>
+<circle cx="627.8" cy="153.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T4: 819.6 ms, live</title></circle>
+<circle cx="588.4" cy="156.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T5: 721.1 ms, live</title></circle>
+<circle cx="645.2" cy="144.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T6: 863.1 ms, live</title></circle>
+<circle cx="642.6" cy="147.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-02-T1: 856.4 ms, live</title></circle>
+<circle cx="613.0" cy="150.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-02-T2: 782.5 ms, live</title></circle>
+<circle cx="640.2" cy="153.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-02-T3: 850.5 ms, live</title></circle>
+<circle cx="602.8" cy="156.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-02-T4: 757 ms, live</title></circle>
+<circle cx="636.5" cy="144.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-02-T5: 841.3 ms, live</title></circle>
+<circle cx="598.4" cy="147.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-03-T1: 745.9 ms, live</title></circle>
+<circle cx="624.9" cy="150.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-03-T2: 812.3 ms, live</title></circle>
+<circle cx="666.8" cy="153.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-03-T3: 916.9 ms, live</title></circle>
+<circle cx="734.5" cy="156.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-03-T4: 1086.2 ms, live</title></circle>
+<circle cx="725.7" cy="144.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-01-T1: 1064.3 ms, live</title></circle>
+<circle cx="869.6" cy="147.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-01-T2: 1424 ms, live</title></circle>
+<circle cx="668.9" cy="150.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-01-T3: 922.2 ms, live</title></circle>
+<circle cx="664.9" cy="153.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-01-T4: 912.3 ms, live</title></circle>
+<circle cx="673.9" cy="156.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-01-T5: 934.7 ms, live</title></circle>
+<circle cx="717.7" cy="144.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-02-T1: 1044.2 ms, live</title></circle>
+<circle cx="756.0" cy="147.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-02-T2: 1139.9 ms, live</title></circle>
+<circle cx="713.8" cy="150.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-02-T3: 1034.4 ms, live</title></circle>
+<circle cx="750.8" cy="153.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-02-T4: 1126.9 ms, live</title></circle>
+<circle cx="656.1" cy="156.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-02-T5: 890.2 ms, live</title></circle>
+<circle cx="645.3" cy="144.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-01-T1: 863.2 ms, live</title></circle>
+<circle cx="719.1" cy="147.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-01-T2: 1047.8 ms, live</title></circle>
+<circle cx="719.0" cy="150.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-01-T3: 1047.4 ms, live</title></circle>
+<circle cx="787.3" cy="153.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-01-T4: 1218.3 ms, live</title></circle>
+<circle cx="808.8" cy="156.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-01-T5: 1271.9 ms, live</title></circle>
+<circle cx="720.2" cy="144.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-02-T1: 1050.5 ms, live</title></circle>
+<circle cx="640.8" cy="147.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-02-T2: 852.1 ms, live</title></circle>
+<circle cx="750.2" cy="150.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-02-T3: 1125.5 ms, live</title></circle>
+<circle cx="778.4" cy="153.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-02-T4: 1195.9 ms, live</title></circle>
+<circle cx="686.8" cy="156.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-02-T5: 966.9 ms, live</title></circle>
+<g><line x1="668.9" y1="136.0" x2="668.9" y2="164.0" stroke="#191919" stroke-width="2"/><title>median 922 ms</title></g>
+<g><line x1="793.8" y1="136.0" x2="793.8" y2="164.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 2"/><title>P95 1234 ms</title></g>
+<text x="24.0" y="194.0" font-size="12" fill="#191919" text-anchor="start" font-weight="400">escalation risk (agent, n=35)</text>
+<circle cx="565.8" cy="184.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T1: 664.6 ms, live</title></circle>
+<circle cx="736.7" cy="187.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T2: 1091.8 ms, live</title></circle>
+<circle cx="627.1" cy="190.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T3: 817.7 ms, live</title></circle>
+<circle cx="627.8" cy="193.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T4: 819.6 ms, live</title></circle>
+<circle cx="588.4" cy="196.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T5: 721.1 ms, live</title></circle>
+<circle cx="645.2" cy="184.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-01-T6: 863.1 ms, live</title></circle>
+<circle cx="642.6" cy="187.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-02-T1: 856.4 ms, live</title></circle>
+<circle cx="613.0" cy="190.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-02-T2: 782.5 ms, live</title></circle>
+<circle cx="640.2" cy="193.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-02-T3: 850.5 ms, live</title></circle>
+<circle cx="602.8" cy="196.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-02-T4: 757 ms, live</title></circle>
+<circle cx="636.5" cy="184.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-02-T5: 841.3 ms, live</title></circle>
+<circle cx="598.4" cy="187.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-03-T1: 745.9 ms, live</title></circle>
+<circle cx="624.9" cy="190.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-03-T2: 812.3 ms, live</title></circle>
+<circle cx="666.8" cy="193.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-03-T3: 916.9 ms, live</title></circle>
+<circle cx="734.5" cy="196.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-ESC-03-T4: 1086.2 ms, live</title></circle>
+<circle cx="725.7" cy="184.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-01-T1: 1064.3 ms, live</title></circle>
+<circle cx="869.6" cy="187.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-01-T2: 1424 ms, live</title></circle>
+<circle cx="668.9" cy="190.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-01-T3: 922.2 ms, live</title></circle>
+<circle cx="664.9" cy="193.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-01-T4: 912.3 ms, live</title></circle>
+<circle cx="673.9" cy="196.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-01-T5: 934.7 ms, live</title></circle>
+<circle cx="717.7" cy="184.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-02-T1: 1044.2 ms, live</title></circle>
+<circle cx="756.0" cy="187.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-02-T2: 1139.9 ms, live</title></circle>
+<circle cx="713.8" cy="190.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-02-T3: 1034.4 ms, live</title></circle>
+<circle cx="750.8" cy="193.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-02-T4: 1126.9 ms, live</title></circle>
+<circle cx="656.1" cy="196.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-CALM-02-T5: 890.2 ms, live</title></circle>
+<circle cx="645.3" cy="184.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-01-T1: 863.2 ms, live</title></circle>
+<circle cx="719.1" cy="187.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-01-T2: 1047.8 ms, live</title></circle>
+<circle cx="719.0" cy="190.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-01-T3: 1047.4 ms, live</title></circle>
+<circle cx="787.3" cy="193.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-01-T4: 1218.3 ms, live</title></circle>
+<circle cx="808.8" cy="196.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-01-T5: 1271.9 ms, live</title></circle>
+<circle cx="720.2" cy="184.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-02-T1: 1050.5 ms, live</title></circle>
+<circle cx="640.8" cy="187.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-02-T2: 852.1 ms, live</title></circle>
+<circle cx="750.2" cy="190.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-02-T3: 1125.5 ms, live</title></circle>
+<circle cx="778.4" cy="193.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-02-T4: 1195.9 ms, live</title></circle>
+<circle cx="686.8" cy="196.0" r="4" fill="#257de0" fill-opacity="0.45"><title>RISK-STEADY-02-T5: 966.9 ms, live</title></circle>
+<g><line x1="668.9" y1="176.0" x2="668.9" y2="204.0" stroke="#191919" stroke-width="2"/><title>median 922 ms</title></g>
+<g><line x1="793.8" y1="176.0" x2="793.8" y2="204.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 2"/><title>P95 1234 ms</title></g>
+</svg>

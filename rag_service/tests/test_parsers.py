@@ -2,8 +2,8 @@
 Tests for LangChain Document Parsers and Output Parsers.
 """
 
-import pytest
 from pathlib import Path
+from unittest.mock import MagicMock
 from langchain_core.documents import Document
 
 from rag_service.parsers.document_parsers import DocumentIngestionPipeline
@@ -19,7 +19,7 @@ def test_document_ingestion_text(tmp_path: Path):
     test_file = tmp_path / "sample.txt"
     test_file.write_text("Hello world! This is a test document for LangChain parsing.\nSecond paragraph here.")
 
-    pipeline = DocumentIngestionPipeline(chunk_size=50, chunk_overlap=10)
+    pipeline = DocumentIngestionPipeline(chunk_size=50, chunk_overlap=10, vlm_parser=MagicMock())
     docs = pipeline.load_file(test_file)
     assert len(docs) == 1
     assert docs[0].metadata["source"] == "sample.txt"
@@ -38,7 +38,7 @@ def test_document_ingestion_json(tmp_path: Path):
         {"title": "Doc 2", "content": "LangChain output parsers validate LLM output."}
     ]""")
 
-    pipeline = DocumentIngestionPipeline()
+    pipeline = DocumentIngestionPipeline(vlm_parser=MagicMock())
     docs = pipeline.load_file(test_file)
     assert len(docs) == 2
     assert "Doc 1" in docs[0].page_content or "dense and sparse" in docs[0].page_content

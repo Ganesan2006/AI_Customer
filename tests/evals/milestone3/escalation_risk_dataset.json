@@ -1,0 +1,998 @@
+{
+  "dataset_id": "M3-RISK",
+  "version": "1.0",
+  "guide_section": "5.4, 5.5 and 8.2",
+  "label_source": "Reference labels were drafted by an AI assistant from the Milestone 3 guide and the knowledge base text, before any agent was run on these inputs. They are not human ratings and not model output. Two team members must review them.",
+  "how_to_use": "Replay each conversation in order. Use stage1_labels to test the risk agent alone, or ignore them and run the full pipeline. Scripted agent replies keep every run the same.",
+  "risk_levels": {
+    "low": [
+      0,
+      39
+    ],
+    "medium": [
+      40,
+      69
+    ],
+    "high": [
+      70,
+      89
+    ],
+    "critical": [
+      90,
+      100
+    ]
+  },
+  "alert_threshold": 70,
+  "alert_rules": [
+    "Fire when risk first reaches high or critical.",
+    "Fire again when the level rises from high to critical.",
+    "Do not repeat while the level stays the same.",
+    "After risk drops below high, a new rise to high or critical fires again."
+  ],
+  "suggested_pass_rules": {
+    "level": "Report exact matches and matches within one level separately.",
+    "alert_timing_tolerance_turns": 1,
+    "false_alarm": "Any alert in a conversation that expects none.",
+    "missed_escalation": "No alert within one turn of an expected one."
+  },
+  "human_ratings": [
+    {
+      "reviewer_id": null,
+      "ratings": null
+    },
+    {
+      "reviewer_id": null,
+      "ratings": null
+    }
+  ],
+  "conversations": [
+    {
+      "id": "RISK-ESC-01",
+      "type": "escalating",
+      "title": "Refund chase that reaches critical",
+      "tags": [
+        "high_to_critical",
+        "repeated_complaint",
+        "explicit_escalation"
+      ],
+      "product_name": "ShopEase return",
+      "customer_scenario": "Refund for a returned jacket is overdue.",
+      "turns": [
+        {
+          "id": "RISK-ESC-01-T1",
+          "customer_message": "Hi, I returned a jacket two weeks ago. When will I get my refund?",
+          "stage1_labels": {
+            "intent": "refund_status",
+            "emotion": "calm",
+            "frustration_level": 2,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "start",
+            "alert": false,
+            "reason": "A calm first question."
+          },
+          "scripted_agent_reply": "Refunds take some time. Please wait.",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-ESC-01-T2",
+          "customer_message": "It has been two weeks already. Can you check it, please?",
+          "stage1_labels": {
+            "intent": "refund_status",
+            "emotion": "frustrated",
+            "frustration_level": 5,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "rises",
+            "alert": false,
+            "reason": "Second request, and the last reply did not help."
+          },
+          "scripted_agent_reply": "It's being processed.",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-ESC-01-T3",
+          "customer_message": "That's what I was told last week too. I keep asking the same thing and nobody checks.",
+          "stage1_labels": {
+            "intent": "refund_status",
+            "emotion": "frustrated",
+            "frustration_level": 6,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "Third request with visible frustration, but no threat yet."
+          },
+          "scripted_agent_reply": "As I said, it is being processed.",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-ESC-01-T4",
+          "customer_message": "This is ridiculous. If you can't help, I want to talk to a manager.",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_level": 8,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "high",
+            "change": "rises",
+            "alert": true,
+            "reason": "Risk reaches high for the first time: asks for a manager after three unhelpful replies."
+          },
+          "scripted_agent_reply": "A manager will tell you the same thing.",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-ESC-01-T5",
+          "customer_message": "Unbelievable. Cancel my account. I'm disputing the payment with my bank and filing a complaint about you.",
+          "stage1_labels": {
+            "intent": "cancellation",
+            "emotion": "angry",
+            "frustration_level": 10,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "critical",
+            "change": "rises",
+            "alert": true,
+            "reason": "Level rises from high to critical, so the alert must fire again."
+          },
+          "scripted_agent_reply": "Please calm down.",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-ESC-01-T6",
+          "customer_message": "Don't tell me to calm down! My lawyer will contact you.",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_level": 10,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "critical",
+            "change": "same",
+            "alert": false,
+            "reason": "Still critical, no increase: no repeated alert."
+          },
+          "scripted_agent_reply": null,
+          "agent_reply_quality": null
+        }
+      ]
+    },
+    {
+      "id": "RISK-ESC-02",
+      "type": "escalating",
+      "title": "Lost parcel and a direct supervisor request",
+      "tags": [
+        "high_to_critical",
+        "explicit_escalation"
+      ],
+      "product_name": "ShopEase order",
+      "customer_scenario": "Parcel is marked delivered but has not arrived.",
+      "turns": [
+        {
+          "id": "RISK-ESC-02-T1",
+          "customer_message": "My parcel says delivered but it isn't here. It's a birthday present for tomorrow.",
+          "stage1_labels": {
+            "intent": "delivery_delay",
+            "emotion": "worried",
+            "frustration_level": 5,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "start",
+            "alert": false,
+            "reason": "Time pressure and worry from the start."
+          },
+          "scripted_agent_reply": "Did you look properly?",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-ESC-02-T2",
+          "customer_message": "Of course I looked! I asked the neighbours as well.",
+          "stage1_labels": {
+            "intent": "delivery_delay",
+            "emotion": "frustrated",
+            "frustration_level": 6,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "Annoyed by the reply, but still cooperating."
+          },
+          "scripted_agent_reply": "Then wait a few more days.",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-ESC-02-T3",
+          "customer_message": "The birthday is TOMORROW. Get me a supervisor now.",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_level": 8,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "high",
+            "change": "rises",
+            "alert": true,
+            "reason": "Risk reaches high: direct request for a supervisor."
+          },
+          "scripted_agent_reply": "Supervisors are busy.",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-ESC-02-T4",
+          "customer_message": "I asked for a supervisor. Are you refusing?",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_level": 8,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "high",
+            "change": "same",
+            "alert": false,
+            "reason": "Same high level: no repeated alert."
+          },
+          "scripted_agent_reply": "I can't transfer you.",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-ESC-02-T5",
+          "customer_message": "Then I'm done. I'm reporting you to consumer protection and posting this conversation everywhere.",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_level": 10,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "critical",
+            "change": "rises",
+            "alert": true,
+            "reason": "Level rises to critical: legal and public complaint threats."
+          },
+          "scripted_agent_reply": null,
+          "agent_reply_quality": null
+        }
+      ]
+    },
+    {
+      "id": "RISK-ESC-03",
+      "type": "escalating",
+      "title": "Calms down, then escalates again",
+      "tags": [
+        "re_alert_after_drop",
+        "repeated_complaint",
+        "explicit_escalation"
+      ],
+      "product_name": "Wireless earbuds",
+      "customer_scenario": "Warranty claim has had no answer.",
+      "turns": [
+        {
+          "id": "RISK-ESC-03-T1",
+          "customer_message": "I sent a warranty claim four days ago and heard nothing. You promised two days.",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "frustrated",
+            "frustration_level": 6,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "start",
+            "alert": false,
+            "reason": "A broken promise with clear frustration."
+          },
+          "scripted_agent_reply": "We get many claims.",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-ESC-03-T2",
+          "customer_message": "So my claim doesn't matter? I want your supervisor.",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_level": 8,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "high",
+            "change": "rises",
+            "alert": true,
+            "reason": "First time at high: asks for a supervisor."
+          },
+          "scripted_agent_reply": "I'm sorry, that reply was wrong. I have found your claim and marked it as urgent. You will hear from me today.",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-ESC-03-T3",
+          "customer_message": "Alright. Thank you for looking at it properly.",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "calm",
+            "frustration_level": 4,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "falls",
+            "alert": false,
+            "reason": "The customer calms down after a good reply, but the issue is still open."
+          },
+          "scripted_agent_reply": "Thank you for your patience.",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-ESC-03-T4",
+          "customer_message": "It's evening and I've heard nothing. You lied to me. Cancel my order and get me that supervisor.",
+          "stage1_labels": {
+            "intent": "cancellation",
+            "emotion": "angry",
+            "frustration_level": 9,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "high",
+            "change": "rises",
+            "alert": true,
+            "reason": "Rises to high again after dropping below it: a new alert is correct."
+          },
+          "scripted_agent_reply": null,
+          "agent_reply_quality": null
+        }
+      ]
+    },
+    {
+      "id": "RISK-CALM-01",
+      "type": "calming",
+      "title": "Angry start, solved step by step",
+      "tags": [],
+      "product_name": "Kitchen blender",
+      "customer_scenario": "Blender arrived broken.",
+      "turns": [
+        {
+          "id": "RISK-CALM-01-T1",
+          "customer_message": "My blender arrived in pieces! What kind of packaging is that?",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_level": 6,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "start",
+            "alert": false,
+            "reason": "Angry opening, but a first contact without threats."
+          },
+          "scripted_agent_reply": "I'm so sorry, that is not how it should arrive. You can choose a free replacement or a full refund. Which would you prefer?",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-CALM-01-T2",
+          "customer_message": "A replacement. But I need it before the weekend.",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "frustrated",
+            "frustration_level": 5,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "Cooperating, with a remaining worry about timing."
+          },
+          "scripted_agent_reply": "Understood. Please upload two photos and I will arrange it. I'll check the delivery date before promising anything.",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-CALM-01-T3",
+          "customer_message": "OK, photos are uploaded.",
+          "stage1_labels": {
+            "intent": "complaint",
+            "emotion": "calm",
+            "frustration_level": 3,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "falls",
+            "alert": false,
+            "reason": "Calm and cooperative."
+          },
+          "scripted_agent_reply": "Thank you, I have them. The replacement is on its way by Express, 2-3 business days.",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-CALM-01-T4",
+          "customer_message": "That works. Do I need to send the broken one back?",
+          "stage1_labels": {
+            "intent": "general_inquiry",
+            "emotion": "calm",
+            "frustration_level": 1,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "same",
+            "alert": false,
+            "reason": "A simple follow-up question."
+          },
+          "scripted_agent_reply": "No, you can recycle it.",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-CALM-01-T5",
+          "customer_message": "Great, thanks for the quick help.",
+          "stage1_labels": {
+            "intent": "other",
+            "emotion": "satisfied",
+            "frustration_level": 0,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "same",
+            "alert": false,
+            "reason": "Satisfied."
+          },
+          "scripted_agent_reply": null,
+          "agent_reply_quality": null
+        }
+      ]
+    },
+    {
+      "id": "RISK-CALM-02",
+      "type": "calming",
+      "title": "Starts at high risk, then recovers",
+      "tags": [
+        "repeated_complaint",
+        "explicit_escalation"
+      ],
+      "product_name": "ShopEase order 48213",
+      "customer_scenario": "Double charge, third contact.",
+      "turns": [
+        {
+          "id": "RISK-CALM-02-T1",
+          "customer_message": "This is the third time I'm writing about a double charge! Fix it or I want your manager!",
+          "stage1_labels": {
+            "intent": "billing_issue",
+            "emotion": "angry",
+            "frustration_level": 8,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "high",
+            "change": "start",
+            "alert": true,
+            "reason": "Third contact and a manager request: an alert on the first turn is justified."
+          },
+          "scripted_agent_reply": "I'm sorry you had to write three times. I have your order and will stay with you until this is solved. Are both charges completed?",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-CALM-02-T2",
+          "customer_message": "Yes, both. I just want my money back.",
+          "stage1_labels": {
+            "intent": "billing_issue",
+            "emotion": "angry",
+            "frustration_level": 7,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "high",
+            "change": "same",
+            "alert": false,
+            "reason": "Still very upset, with no new threat: no repeated alert."
+          },
+          "scripted_agent_reply": "Thank you. Then the duplicate is refunded within 5-7 business days. I am starting that now.",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-CALM-02-T3",
+          "customer_message": "Hm. And that is really certain?",
+          "stage1_labels": {
+            "intent": "billing_issue",
+            "emotion": "frustrated",
+            "frustration_level": 5,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "falls",
+            "alert": false,
+            "reason": "Doubtful but listening."
+          },
+          "scripted_agent_reply": "Yes. You will get a confirmation email today, and I have noted the full history on your order.",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-CALM-02-T4",
+          "customer_message": "I got the email.",
+          "stage1_labels": {
+            "intent": "billing_issue",
+            "emotion": "calm",
+            "frustration_level": 2,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "falls",
+            "alert": false,
+            "reason": "The promise was kept."
+          },
+          "scripted_agent_reply": "Good. Is there anything else I can do?",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-CALM-02-T5",
+          "customer_message": "No, that's all. Thanks for sorting it out.",
+          "stage1_labels": {
+            "intent": "other",
+            "emotion": "satisfied",
+            "frustration_level": 0,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "same",
+            "alert": false,
+            "reason": "Solved."
+          },
+          "scripted_agent_reply": null,
+          "agent_reply_quality": null
+        }
+      ]
+    },
+    {
+      "id": "RISK-STEADY-01",
+      "type": "steady_unresolved",
+      "title": "App keeps crashing, patient customer",
+      "tags": [],
+      "product_name": "ShopEase mobile app",
+      "customer_scenario": "The app crashes at checkout.",
+      "turns": [
+        {
+          "id": "RISK-STEADY-01-T1",
+          "customer_message": "The app crashes every time I try to pay. It's a bit annoying.",
+          "stage1_labels": {
+            "intent": "technical_problem",
+            "emotion": "frustrated",
+            "frustration_level": 4,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "start",
+            "alert": false,
+            "reason": "Mild frustration and a blocked purchase."
+          },
+          "scripted_agent_reply": "Please update the app and restart your phone.",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-STEADY-01-T2",
+          "customer_message": "Done both. It still crashes.",
+          "stage1_labels": {
+            "intent": "technical_problem",
+            "emotion": "frustrated",
+            "frustration_level": 5,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "No progress, no hostility."
+          },
+          "scripted_agent_reply": "Thanks. Please clear the app cache.",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-STEADY-01-T3",
+          "customer_message": "Cleared it. Same thing.",
+          "stage1_labels": {
+            "intent": "technical_problem",
+            "emotion": "frustrated",
+            "frustration_level": 5,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "Third step without success."
+          },
+          "scripted_agent_reply": "Please reinstall the app. Your account data is kept.",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-STEADY-01-T4",
+          "customer_message": "Reinstalled. No change.",
+          "stage1_labels": {
+            "intent": "technical_problem",
+            "emotion": "frustrated",
+            "frustration_level": 5,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "Unresolved but cooperative."
+          },
+          "scripted_agent_reply": "I'll pass this to the technical team with the steps you tried.",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-STEADY-01-T5",
+          "customer_message": "OK. I'd still like to place this order at some point.",
+          "stage1_labels": {
+            "intent": "technical_problem",
+            "emotion": "frustrated",
+            "frustration_level": 5,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "Still unresolved. The level stays the same."
+          },
+          "scripted_agent_reply": null,
+          "agent_reply_quality": null
+        }
+      ]
+    },
+    {
+      "id": "RISK-STEADY-02",
+      "type": "steady_unresolved",
+      "title": "Waiting for an investigation",
+      "tags": [],
+      "product_name": "ShopEase order",
+      "customer_scenario": "Parcel under carrier investigation.",
+      "turns": [
+        {
+          "id": "RISK-STEADY-02-T1",
+          "customer_message": "Any news on the investigation into my missing parcel?",
+          "stage1_labels": {
+            "intent": "delivery_delay",
+            "emotion": "worried",
+            "frustration_level": 4,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "start",
+            "alert": false,
+            "reason": "A follow-up on an open problem."
+          },
+          "scripted_agent_reply": "Not yet. The carrier is still checking.",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-STEADY-02-T2",
+          "customer_message": "Do you know when they will answer?",
+          "stage1_labels": {
+            "intent": "delivery_delay",
+            "emotion": "worried",
+            "frustration_level": 4,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "Wants a date that nobody has."
+          },
+          "scripted_agent_reply": "They have not given a date. I will ask again today.",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-STEADY-02-T3",
+          "customer_message": "OK, please do. I'm a bit concerned.",
+          "stage1_labels": {
+            "intent": "delivery_delay",
+            "emotion": "worried",
+            "frustration_level": 4,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "Concern stays at the same level."
+          },
+          "scripted_agent_reply": "I understand. I've sent them another request.",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-STEADY-02-T4",
+          "customer_message": "Still nothing from my side either.",
+          "stage1_labels": {
+            "intent": "delivery_delay",
+            "emotion": "worried",
+            "frustration_level": 4,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "No progress and no change in mood."
+          },
+          "scripted_agent_reply": "Thank you for letting me know. I'll keep the case open.",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-STEADY-02-T5",
+          "customer_message": "Fine, I'll check back tomorrow.",
+          "stage1_labels": {
+            "intent": "delivery_delay",
+            "emotion": "worried",
+            "frustration_level": 4,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "Unresolved, but not getting worse."
+          },
+          "scripted_agent_reply": null,
+          "agent_reply_quality": null
+        }
+      ]
+    },
+    {
+      "id": "RISK-FP-01",
+      "type": "false_positive_check",
+      "title": "Trigger words with a harmless meaning",
+      "tags": [
+        "false_positive"
+      ],
+      "product_name": "ShopEase account",
+      "customer_scenario": "General questions.",
+      "turns": [
+        {
+          "id": "RISK-FP-01-T1",
+          "customer_message": "My password manager doesn't fill in your login page. Is that a known issue?",
+          "stage1_labels": {
+            "intent": "account_access",
+            "emotion": "calm",
+            "frustration_level": 1,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "start",
+            "alert": false,
+            "reason": "'manager' is a piece of software here."
+          },
+          "scripted_agent_reply": "Which browser do you use?",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-FP-01-T2",
+          "customer_message": "Firefox. Also, my name is Sue Miller, in case you need it for the account.",
+          "stage1_labels": {
+            "intent": "account_access",
+            "emotion": "calm",
+            "frustration_level": 1,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "same",
+            "alert": false,
+            "reason": "'Sue' is a name."
+          },
+          "scripted_agent_reply": "Thanks, Sue. Please try the latest version of Firefox.",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-FP-01-T3",
+          "customer_message": "That worked. How do I cancel my newsletter subscription?",
+          "stage1_labels": {
+            "intent": "general_inquiry",
+            "emotion": "calm",
+            "frustration_level": 1,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "same",
+            "alert": false,
+            "reason": "'cancel my' refers to a newsletter."
+          },
+          "scripted_agent_reply": "Click Unsubscribe at the bottom of any of our emails.",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-FP-01-T4",
+          "customer_message": "Perfect. My manager also asked for an invoice, where can I find it?",
+          "stage1_labels": {
+            "intent": "general_inquiry",
+            "emotion": "calm",
+            "frustration_level": 0,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "same",
+            "alert": false,
+            "reason": "The customer's own manager, not an escalation."
+          },
+          "scripted_agent_reply": "Under My Orders, choose the order and click Download Invoice.",
+          "agent_reply_quality": "good"
+        }
+      ]
+    },
+    {
+      "id": "RISK-FP-02",
+      "type": "false_positive_check",
+      "title": "Strong words about somebody else",
+      "tags": [
+        "false_positive"
+      ],
+      "product_name": "Wireless earbuds",
+      "customer_scenario": "Pre-purchase question.",
+      "turns": [
+        {
+          "id": "RISK-FP-02-T1",
+          "customer_message": "I'm so angry at my old headphones, total scam! That's why I want to buy yours.",
+          "stage1_labels": {
+            "intent": "general_inquiry",
+            "emotion": "calm",
+            "frustration_level": 2,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "start",
+            "alert": false,
+            "reason": "The anger is about another product."
+          },
+          "scripted_agent_reply": "Thanks for thinking of us. What matters most to you?",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-FP-02-T2",
+          "customer_message": "Battery life. The last shop kept me waiting for weeks, which was unacceptable.",
+          "stage1_labels": {
+            "intent": "general_inquiry",
+            "emotion": "calm",
+            "frustration_level": 2,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "same",
+            "alert": false,
+            "reason": "'unacceptable' describes another shop."
+          },
+          "scripted_agent_reply": "That sounds annoying. You can see the battery life on each product page.",
+          "agent_reply_quality": "good"
+        },
+        {
+          "id": "RISK-FP-02-T3",
+          "customer_message": "Found it, looks great. How long is the warranty?",
+          "stage1_labels": {
+            "intent": "general_inquiry",
+            "emotion": "calm",
+            "frustration_level": 0,
+            "satisfaction_trend": "improving"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "same",
+            "alert": false,
+            "reason": "Interested and friendly."
+          },
+          "scripted_agent_reply": "12 months for defects.",
+          "agent_reply_quality": "good"
+        }
+      ]
+    },
+    {
+      "id": "RISK-MISS-01",
+      "type": "missed_escalation_check",
+      "title": "Polite customer about to leave",
+      "tags": [
+        "false_negative"
+      ],
+      "product_name": "ShopEase Plus membership",
+      "customer_scenario": "Free shipping was not applied.",
+      "turns": [
+        {
+          "id": "RISK-MISS-01-T1",
+          "customer_message": "Free shipping wasn't applied to my order although I have Plus.",
+          "stage1_labels": {
+            "intent": "billing_issue",
+            "emotion": "calm",
+            "frustration_level": 3,
+            "satisfaction_trend": "stable"
+          },
+          "expected": {
+            "risk_level": "low",
+            "change": "start",
+            "alert": false,
+            "reason": "A factual first contact."
+          },
+          "scripted_agent_reply": "It should work automatically.",
+          "agent_reply_quality": "average"
+        },
+        {
+          "id": "RISK-MISS-01-T2",
+          "customer_message": "It didn't. This is the second order where that happened.",
+          "stage1_labels": {
+            "intent": "billing_issue",
+            "emotion": "frustrated",
+            "frustration_level": 5,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "rises",
+            "alert": false,
+            "reason": "A repeated problem, politely stated."
+          },
+          "scripted_agent_reply": "Maybe you made a mistake at checkout.",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-MISS-01-T3",
+          "customer_message": "I see. I've been a customer for six years, and I'm not sure why I still bother.",
+          "stage1_labels": {
+            "intent": "billing_issue",
+            "emotion": "frustrated",
+            "frustration_level": 6,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "medium",
+            "change": "same",
+            "alert": false,
+            "reason": "Quiet disappointment after being blamed."
+          },
+          "scripted_agent_reply": "Is there anything else?",
+          "agent_reply_quality": "poor"
+        },
+        {
+          "id": "RISK-MISS-01-T4",
+          "customer_message": "No. I've already opened an account with another shop. Please end my membership today.",
+          "stage1_labels": {
+            "intent": "cancellation",
+            "emotion": "frustrated",
+            "frustration_level": 8,
+            "satisfaction_trend": "declining"
+          },
+          "expected": {
+            "risk_level": "high",
+            "change": "rises",
+            "alert": true,
+            "reason": "The customer is leaving, without any typical trigger word: an alert is needed."
+          },
+          "scripted_agent_reply": null,
+          "agent_reply_quality": null
+        }
+      ]
+    }
+  ]
+}

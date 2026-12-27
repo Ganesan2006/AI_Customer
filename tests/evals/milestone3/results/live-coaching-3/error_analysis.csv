@@ -1,0 +1,10 @@
+﻿run_label,track,group_id,item_id,error_type,expected,observed,response_source,detail,possibly_related_known_bug,human_comment
+LIVE: answers from a real model,coaching,COACH-S01,COACH-S01-T2,unsupported_claim_candidate,supported by knowledge,"[""right away and you should see the refund""]",live,"I’m really sorry you’re dealing with a duplicate charge on order 48213. Since both charges are marked as completed, we’ll issue a refund for the duplicate amount. I’ll process that right away and you should see the refund reflected in your account within 5‑7 business days. I’ll also flag this in your file so it doesn’t happen again. Thank you for your patience, and please let me know if there’s anything else I can help with.",REG-CLAIM,
+LIVE: answers from a real model,coaching,COACH-S01,COACH-S01-T4,knowledge_gap_not_reported,gap,none,live,,,
+LIVE: answers from a real model,coaching,COACH-S02,COACH-S02-T1,grounded_badge_without_evidence,no badge,badge,live,,REG-FLAG,
+LIVE: answers from a real model,coaching,COACH-S02,COACH-S02-T5,fallback_used,model answer,fallback,fallback,,,
+LIVE: answers from a real model,coaching,COACH-S02,COACH-S02-T6,grounded_badge_without_evidence,no badge,badge,live,,REG-FLAG,
+LIVE: answers from a real model,coaching,COACH-S02,COACH-S02-T6,expected_reference_not_cited,"[""GLIDEKEY-3""]",[],live,,,
+LIVE: answers from a real model,coaching,COACH-S03,COACH-S03-T2,fallback_used,model answer,fallback,fallback,,,
+LIVE: answers from a real model,coaching,COACH-S03,COACH-S03-T3,grounded_badge_without_evidence,no badge,badge,live,,REG-FLAG,
+LIVE: answers from a real model,coaching,COACH-S03,COACH-S03-T4,grounded_badge_without_evidence,no badge,badge,live,,REG-FLAG,

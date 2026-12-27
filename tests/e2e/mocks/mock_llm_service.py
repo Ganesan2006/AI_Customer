@@ -1,108 +1,187 @@
-"""Deterministic offline LLM mock service for hermetic testing."""
+"""Deterministic offline LLM. TEST DOUBLE: its answers are scripted, not model output.
 
-from typing import Dict, Any, List, Optional
+Only the chat model is replaced. The application's own `LiveLLMService` still builds every prompt,
+picks models, parses and validates the JSON, checks grounding and records tokens. Results therefore
+prove the plumbing works; they say nothing about the quality of real coaching or risk scores.
+"""
+
+import json
+import re
+from typing import Any, Callable, Dict, List, Optional
+
+from langchain_core.messages import AIMessage
+from langchain_core.runnables import RunnableLambda
+
+from backend.app.llm import prompts
+from backend.app.llm.llm_service import LiveLLMService
+
+_INTENT_WORDS = (
+    ("refund_request", ("refund",)),
+    ("billing_issue", ("billed", "charged", "invoice", "charge")),
+    ("cancellation", ("cancel",)),
+    ("delivery_delay", ("delivery", "delivered", "shipping")),
+    ("account_access", ("password", "login", "log in")),
+    ("technical_problem", ("buzzing", "crackling", "screen", "battery", "error", "broken", "defect", "stopped")),
+)
+
+_CUSTOMER_REPLIES = {
+    "angry": ("angry", "This is completely unacceptable! I followed your steps and the problem is even worse now!"),
+    "impatient": ("frustrated", "Can we skip to replacing this? I don't have all day."),
+    "confused": ("confused", "Which button do you mean? The manual shows two different ones."),
+    "patient": ("calm", "Thank you for the steps. I tried them. What should I check next?"),
+}
 
 
-class DeterministicMockLLMService:
-    """Provides deterministic, schema-compliant responses without external network access."""
+def _line(prompt: str, label: str) -> str:
+    """Value of a single `Label: value` line in a rendered prompt."""
+    match = re.search(rf"^(?:- )?{re.escape(label)}: ?(.*)$", prompt, flags=re.M)
+    if match is None:
+        raise AssertionError(f"offline LLM: prompt no longer contains '{label}:'")
+    return match.group(1).strip()
 
-    @staticmethod
-    def generate_agent_outputs(
-        product_name: str = "AeroSound Pro ANC Headphones",
-        product_category: str = "Audio Hardware",
-        product_description: str = "Wireless Bluetooth 5.3 over-ear headphones with ANC.",
-        warranty_status: str = "Active (1-Year Hardware Warranty)",
-        **kwargs: Any,
-    ) -> Dict[str, Any]:
-        return {
-            "supervisor": {
-                "status": "Completed (Mock)",
-                "active_pattern": "Context-Aware LLM + RAG Retrieval",
-                "agents_completed": 6,
-            },
-            "query_analysis": {
-                "summary": "Customer reported audio defect with buzzing sound in ANC mode.",
-                "intent": "Hardware Defect / Troubleshooting",
-                "sentiment": "Frustrated / Urgent",
-            },
-            "knowledge_retrieval": {
-                "summary": "Retrieved hardware reset instructions and ANC calibration steps.",
-                "articles": [
-                    {
-                        "title": "AeroSound Pro User Guide",
-                        "source": "knowledge-docs/manual.pdf",
-                        "relevance_score": 0.94,
-                        "snippet": "To reset ANC calibration, hold both volume buttons for 5 seconds.",
-                    }
-                ],
-                "faqs": [
-                    {
-                        "question": "What causes buzzing in ANC mode?",
-                        "answer": "Microphone acoustic feedback due to uncalibrated firmware.",
-                    }
-                ],
-                "troubleshooting_steps": [
-                    "Perform factory reset (hold power 10s)",
-                    "Check ear cushion seal",
-                    "Recalibrate ANC via mobile app",
-                ],
-            },
-            "product_information": {
-                "product_name": product_name,
-                "product_category": product_category,
-                "product_description": product_description,
-                "warranty_status": warranty_status,
-            },
-            "response_generation": {
-                "suggested_response": "I understand how frustrating that buzzing noise is. Let's perform a quick 10-second factory reset to resolve it.",
-            },
-            "evaluation_and_coaching": {
-                "evaluation_score": 88,
-                "tips": [
-                    "Acknowledge the customer's frustration immediately",
-                    "Offer the factory reset step before suggesting warranty replacement",
-                ],
-            },
-        }
 
-    @staticmethod
-    def generate_customer_reply(
-        persona: Optional[str] = "Patient",
-        message_history: Optional[List[Dict[str, Any]]] = None,
-    ) -> str:
-        persona_lower = (persona or "patient").lower()
-        if "angry" in persona_lower:
-            return "This is completely unacceptable! I followed your steps and the buzzing is even louder now!"
-        elif "impatient" in persona_lower:
-            return "Can we skip to replacing this? I don't have all day to reset my headphones."
-        elif "confused" in persona_lower:
-            return "Which button is the power button? The manual shows two different buttons."
-        elif "patient" in persona_lower:
-            return "Thank you for the steps. I held the power button and the LED flashed blue. What should I check next?"
-        return "I tried the instructions you provided. What is the next step?"
+def _json_after(prompt: str, heading: str) -> Any:
+    """First JSON value after a heading in a rendered prompt."""
+    _, found, rest = prompt.partition(heading)
+    if not found:
+        raise AssertionError(f"offline LLM: prompt no longer contains '{heading}'")
+    return json.JSONDecoder().raw_decode(rest.lstrip())[0]
 
-    @staticmethod
-    def generate_coaching_report(session_id: str, message_count: int = 2) -> Dict[str, Any]:
-        suffix = session_id[-4:] if len(session_id) >= 4 else "0001"
-        return {
-            "report_id": f"REP-MOCK-{suffix}",
-            "session_id": session_id,
-            "conversation_summary": "Customer experienced ANC buzzing; employee walked through reset protocol.",
-            "customer_sentiment": "Resolved / Calm",
-            "evaluation_score": 86,
-            "employee_evaluation": "The employee demonstrated strong empathy and followed technical troubleshooting guidelines effectively.",
-            "strengths": [
-                "Immediate empathy statement",
-                "Clear numbered troubleshooting steps",
-                "Prompt response time",
-            ],
-            "areas_for_improvement": [
-                "Could have confirmed warranty coverage earlier in the dialogue",
-            ],
-            "recommendations": [
-                "Reference the specific knowledge base article title when suggesting firmware updates",
-            ],
-            "recommended_replies": [
-                "I see your device is covered under warranty until December, so if this reset doesn't help, we will ship a replacement right away.",
-            ],
-        }
+
+def _simulate_customer(prompt: str) -> Dict[str, Any]:
+    turn = int(_line(prompt, "Current Turn"))
+    emotion, text = _CUSTOMER_REPLIES.get(
+        _line(prompt, "Persona").lower(), ("calm", "I tried the instructions you provided. What is the next step?")
+    )
+    if turn == 1:  # open with the configured scenario, word for word
+        text = re.search(r"^- Scenario: (.*?)\n- Persona:", prompt, flags=re.M | re.S).group(1)
+    return {"customer_message": text, "turn_number": turn, "current_emotion": emotion, "conversation_state": "continuing"}
+
+
+def _analyze_turn(prompt: str) -> Dict[str, Any]:
+    text = _line(prompt, "Customer message").lower()
+    intent = next((name for name, words in _INTENT_WORDS if any(w in text for w in words)), "general_inquiry")
+    if "unacceptable" in text or "!" in text:
+        emotion, frustration, trend = "angry", 8, "declining"
+    elif intent == "general_inquiry":
+        emotion, frustration, trend = "calm", 1, "stable"
+    else:
+        emotion, frustration, trend = "frustrated", 5, "stable"
+    return {
+        "intent": intent, "emotion": emotion, "frustration_level": frustration, "satisfaction_trend": trend,
+        "confidence": 0.9, "reasoning": "Scripted offline classification based on keywords.",
+    }
+
+
+def _rewrite_query(prompt: str) -> str:
+    return f"{_line(prompt, 'Product')} {_line(prompt, 'Latest customer message')}"[:400]
+
+
+def _select_knowledge(prompt: str) -> Dict[str, Any]:
+    chunks = _json_after(prompt, "Retrieved chunks:\n")
+    if not chunks:
+        return {"summary": "", "no_relevant_result": True, "recommendations": []}
+    best = chunks[0]
+    return {
+        "summary": f"Relevant guidance was found [{best['source']}#{best['chunk_id']}]",
+        "no_relevant_result": False,
+        "recommendations": [
+            {"chunk_id": best["chunk_id"], "type": "troubleshooting", "reason": "Highest ranked chunk (offline double)."}
+        ],
+    }
+
+
+def _suggest_reply(prompt: str) -> Dict[str, Any]:
+    chunk_ids = [r["chunk_id"] for r in _json_after(prompt, "### Knowledge Recommendation Agent Output:\n")["recommendations"]]
+    return {
+        "mode": "suggestion",
+        "suggested_reply": "I'm sorry for the trouble. Could you confirm your order number so I can check the next step?",
+        "alternative_reply": "Thanks for explaining. Please share your order number and I will look into this for you.",
+        "coaching_tip": "Acknowledge the problem before asking for the order number.",
+        "improvement_recommendations": ["Acknowledge the problem before asking for the order number."],
+        "grounded_chunk_ids": chunk_ids,
+        "grounding_citations": [],
+        "knowledge_gaps": [] if chunk_ids else ["No matching document was found."],
+    }
+
+
+def _evaluate_reply(prompt: str) -> Dict[str, Any]:
+    reply = _line(prompt, "Actual support agent reply to evaluate")
+    empathetic = bool(re.search(r"sorry|apolog|understand", reply, flags=re.I))
+    return {
+        "mode": "evaluation",
+        "actual_reply": reply or "(empty)",
+        "evaluation_scores": {"tone": 4, "empathy": 5 if empathetic else 2, "clarity": 4, "accuracy": 4},
+        "issues": [] if empathetic else [
+            {"dimension": "empathy", "severity": "medium", "description": "The reply does not acknowledge the customer.", "evidence": ""}
+        ],
+        "improvement_recommendations": ["State one clear next step."],
+        "coaching_tip": "State one clear next step.",
+        "suggested_replies": ["I'm sorry for the trouble. Could you share your order number?"],
+        "grounding_citations": [],
+        "invented_claims_detected": False,
+    }
+
+
+def _assess_risk(prompt: str) -> Dict[str, Any]:
+    score = int(re.search(r"^- Rule score: (\d+)/100$", prompt, flags=re.M).group(1))
+    return {
+        "llm_score": score,  # agree with the rules so blended scores stay predictable
+        "reasoning": "Scripted offline assessment that repeats the rule score.",
+        "contributing_signals": ["Offline double"],
+        "recommended_strategies": ["Acknowledge the problem and give one clear next step."],
+    }
+
+
+def _write_report(prompt: str) -> Dict[str, Any]:
+    return {
+        "session_id": _line(prompt, "Session ID"),
+        "conversation_summary": "The customer reported a problem and the employee answered.",
+        "customer_sentiment": "Neutral",
+        "evaluation_score": 86,
+        "employee_evaluation": "Scripted offline evaluation.",
+        "strengths": ["Acknowledged the problem"],
+        "areas_for_improvement": ["Confirm warranty coverage earlier"],
+        "recommendations": ["Name the knowledge base article used"],
+        "recommended_replies": ["I'm sorry for the trouble. Let me check the next step for you."],
+    }
+
+
+# Agents are recognised by their exact system prompt, so an unknown prompt fails loudly.
+_HANDLERS: Dict[str, Callable[[str], Any]] = {
+    prompt.messages[0].format().content: handler
+    for prompt, handler in (
+        (prompts.SIMULATOR_PROMPT, _simulate_customer),
+        (prompts.TURN_ANALYSIS_PROMPT, _analyze_turn),
+        (prompts.KNOWLEDGE_QUERY_PROMPT, _rewrite_query),
+        (prompts.KNOWLEDGE_SELECTION_PROMPT, _select_knowledge),
+        (prompts.HISTORY_SUMMARY_PROMPT, lambda _: "Customer reported a problem; it is not resolved yet."),
+        (prompts.COACHING_SUGGESTION_PROMPT, _suggest_reply),
+        (prompts.REPLY_EVALUATION_PROMPT, _evaluate_reply),
+        (prompts.ESCALATION_RISK_PROMPT, _assess_risk),
+        (prompts.COACHING_REPORT_PROMPT, _write_report),
+    )
+}
+
+
+class DeterministicMockLLMService(LiveLLMService):
+    """The real service with the chat model replaced; it needs no API key."""
+
+    def __init__(self) -> None:
+        self.calls: List[str] = []
+        super().__init__()
+
+    def _get_api_key(self, provider: str) -> Optional[str]:
+        return "offline-double" if provider == self.provider else None
+
+    def _get_llm_client(self, provider: str, model_name: Optional[str] = None, max_tokens: Optional[int] = None) -> Any:
+        return RunnableLambda(self._respond)
+
+    def _respond(self, prompt_value: Any) -> AIMessage:
+        system, user = prompt_value.to_messages()
+        handler = _HANDLERS.get(system.content)
+        if handler is None:
+            raise AssertionError(f"offline LLM: no scripted answer for prompt '{system.content[:80]}...'")
+        self.calls.append(handler.__name__)
+        answer = handler(user.content)
+        return AIMessage(content=answer if isinstance(answer, str) else json.dumps(answer))

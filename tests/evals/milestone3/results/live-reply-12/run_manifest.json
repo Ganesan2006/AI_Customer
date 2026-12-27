@@ -1,0 +1,49 @@
+{
+  "run_id": "live-reply-12",
+  "mode": "live",
+  "label": "LIVE: answers from a real model",
+  "started_at": "2026-12-27T07:58:54+00:00",
+  "git_commit": "179e4c614f4b6adb960631200a1c73c76022ae73",
+  "git_branch": "milestone3-testing",
+  "git_dirty": false,
+  "tracks": [
+    "reply"
+  ],
+  "risk_mode": "pipeline",
+  "limit": 4,
+  "pace_seconds": 15,
+  "knowledge_source": "reference texts chosen for each turn; retrieval was NOT evaluated",
+  "knowledge_supplied": true,
+  "dataset_sha256": {
+    "coaching_suggestion_dataset.json": "5d47067974799e277a599ca150654595aa7531e4d5b8b97a1efac9dbd7b70936",
+    "reply_evaluation_dataset.json": "44551a21c55688a16b70ab2dc291c8ffc83075c839e808fb78abdb7ebc3f46d9",
+    "escalation_risk_dataset.json": "fdf55335244b2de72791982bbe857cdc84b8273a2059004e0fd4c227de3a7016",
+    "kb_references.json": "0adb599e6a8fe6369755596bf1f81cb6ebd1fae4f161128b386b002e8428bd6f",
+    "risk_reference_knowledge.json": "1f6a2bc6a64c24a51d79792672d832784d6a2bebb49ad6dd7131100bd33fa79d"
+  },
+  "python": "3.11.18",
+  "command": "python tests/evals/milestone3/run_evaluation.py run --mode live --track reply --limit 4 --pace-seconds 15 --confirm-paid-calls --resume tests/evals/milestone3/results/live-reply-12",
+  "settings": {
+    "llm_provider": "groq",
+    "groq_model": "openai/gpt-oss-20b",
+    "fast_tier_groq_model": "openai/gpt-oss-20b",
+    "standard_tier_groq_model": "",
+    "fast_tier_openai_model": "gpt-4o-mini",
+    "standard_tier_openai_model": "gpt-4o-mini",
+    "enable_task_model_routing": true,
+    "llm_request_timeout": 30.0,
+    "llm_max_retries": 3,
+    "agent_execution_timeout": 35.0,
+    "escalation_risk_threshold": 70,
+    "token_optimization_enabled": true,
+    "token_budget_mode": "balanced",
+    "rag_top_k": 4,
+    "rag_min_relevance_score": 0.05,
+    "rag_chunk_max_tokens": 120
+  },
+  "provider": "groq",
+  "models_observed": [
+    "openai/gpt-oss-20b"
+  ],
+  "reused_from": "live-20261227T075854Z: its reply records were copied unchanged; every record keeps its own run_id"
+}

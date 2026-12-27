@@ -99,14 +99,9 @@ class TestSessionBoundaryValidation:
         assert_valid_session(data)
         assert data.get("product_context") == ""
 
-    def test_get_sessions_empty_database(self, client):
+    def test_get_sessions_empty_database(self, client, fake_db):
         """GET /api/sessions when no sessions have been created returns HTTP 200 with empty list."""
-        try:
-            from app.supabase_client.client import get_mock_store
-            store = get_mock_store()
-            store.tables["sessions"] = []
-        except (ImportError, AttributeError, ModuleNotFoundError):
-            pass
+        assert fake_db.tables["sessions"] == []
         response = client.get("/api/sessions")
         assert response.status_code == 200
         data = response.json()
@@ -224,14 +219,9 @@ class TestKnowledgeBoundaryValidation:
         response = client.delete("/api/knowledge/documents/DOC-NONEXISTENT")
         assert response.status_code == 404
 
-    def test_get_documents_empty_database(self, client):
+    def test_get_documents_empty_database(self, client, fake_db):
         """GET /api/knowledge/documents when no documents have been uploaded returns HTTP 200 with []."""
-        try:
-            from app.supabase_client.client import get_mock_store
-            store = get_mock_store()
-            store.tables["knowledge_documents"] = []
-        except (ImportError, AttributeError, ModuleNotFoundError):
-            pass
+        assert fake_db.tables["knowledge_documents"] == []
         response = client.get("/api/knowledge/documents")
         assert response.status_code == 200
         data = response.json()

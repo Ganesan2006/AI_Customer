@@ -9,10 +9,12 @@ import pytest
 from tests.e2e.helpers import (
     assert_valid_session,
     assert_valid_message,
-    assert_valid_agent_outputs,
     assert_valid_coaching_report,
     assert_valid_knowledge_document,
+    assert_valid_reply_evaluation,
+    assert_valid_turn_output,
     create_test_session,
+    get_turn_outputs,
     send_test_message,
     upload_test_document,
 )
@@ -59,7 +61,11 @@ class TestLifecycleInteractions:
         assert "simulated_customer_reply" in send_res
         assert send_res["simulated_customer_reply"] is not None
         assert send_res["simulated_customer_reply"]["sender"] == "customer"
-        assert_valid_agent_outputs(send_res["agent_outputs"])
+        assert_valid_turn_output(
+            send_res["turn_output"],
+            expected_message_id=send_res["simulated_customer_reply"]["message_id"],
+            expected_turn_number=2,
+        )
 
         # 4. Message history has 3 turns in chronological order
         res_msgs_2 = client.get(f"/api/sessions/{sid}/messages")
@@ -70,11 +76,12 @@ class TestLifecycleInteractions:
         assert history[1]["sender"] == "employee"
         assert history[2]["sender"] == "customer"
 
-        # 5. Session details returns populated agent_outputs
-        res_detail = client.get(f"/api/sessions/{sid}")
-        assert res_detail.status_code == 200
-        detail = res_detail.json()
-        assert_valid_agent_outputs(detail["agent_outputs"])
+        # 5. Every customer message has a complete saved turn output
+        assert client.get(f"/api/sessions/{sid}").status_code == 200
+        outputs = get_turn_outputs(client, sid)
+        assert [o["message_id"] for o in outputs] == [history[0]["message_id"], history[2]["message_id"]]
+        for number, output in enumerate(outputs, start=1):
+            assert_valid_turn_output(output, expected_turn_number=number)
 
         # 6. Retrieve coaching report
         res_rep = client.get(f"/api/sessions/{sid}/coaching-report")
@@ -220,8 +227,13 @@ class TestKnowledgeIngestionLifecycle:
             "Checking knowledge base for QuantumFirmware Error 99 resolution.",
             sender="employee",
         )
-        assert_valid_agent_outputs(msg_res["agent_outputs"])
-        assert "knowledge_retrieval" in msg_res["agent_outputs"]
+        assert_valid_turn_output(msg_res["turn_output"])
+        # The opening message names the error code, so it must retrieve the uploaded document.
+        opening = get_turn_outputs(client, sid)[0]
+        assert_valid_turn_output(opening, expected_turn_number=1)
+        recommended = opening["knowledge_recommendation"]["recommendations"]
+        assert [r["source"] for r in recommended] == ["quantum_firmware_err99.txt"]
+        assert "press the mute button 3 times" in recommended[0]["snippet"]
 
     def test_knowledge_document_deletion_lifecycle(self, client):
         """Uploads document, verifies presence, deletes document, and verifies subsequent 404."""
@@ -339,9 +351,11 @@ class TestMultiSessionAndConcurrency:
         sid = session["session_id"]
         detail = client.get(f"/api/sessions/{sid}").json()
         assert detail["product_name"] == "PulseWatch S4 Smartwatch"
-        assert "agent_outputs" in detail and detail["agent_outputs"] is not None
-        pi = detail["agent_outputs"]["product_information"]
-        assert pi["product_name"] == "PulseWatch S4 Smartwatch"
+        catalog = {p["product_name"]: p for p in client.get("/api/products").json()}
+        assert catalog[detail["product_name"]]["product_category"] == "Wearables"
+        # The agents work on the session's product: it is part of the knowledge query.
+        query = get_turn_outputs(client, sid)[0]["knowledge_recommendation"]["query_used"]
+        assert "PulseWatch S4 Smartwatch" in query
 
 
 # ============================================================================
@@ -416,7 +430,7 @@ class TestCoachingAndSentimentProgression:
         assert 0 <= report1["evaluation_score"] <= 100
 
     def test_agent_outputs_sentiment_adaptation(self, client):
-        """Agent outputs include valid query analysis and coaching tips adapted to session turns."""
+        """Sentiment, risk and reply evaluation follow what was said in the turn."""
         session = create_test_session(client, persona="Angry")
         sid = session["session_id"]
         res = send_test_message(
@@ -425,10 +439,19 @@ class TestCoachingAndSentimentProgression:
             "I apologize sincerely for the frustration this buzzing noise caused.",
             sender="employee",
         )
-        qa = res["agent_outputs"]["query_analysis"]
-        assert "sentiment" in qa and len(qa["sentiment"]) > 0
-        ec = res["agent_outputs"]["evaluation_and_coaching"]
-        assert "tips" in ec and isinstance(ec["tips"], list)
+        assert_valid_turn_output(res["turn_output"], expected_turn_number=2)
+        assert_valid_reply_evaluation(res["reply_evaluation"])
+
+        calm_session = create_test_session(client, persona="Patient")
+        calm = send_test_message(client, calm_session["session_id"], "Please restart it.", sender="employee")
+        angry_turn, calm_turn = res["turn_output"], calm["turn_output"]
+        assert angry_turn["turn_analysis"]["emotion"] != calm_turn["turn_analysis"]["emotion"]
+        assert angry_turn["escalation_risk"]["risk_score"] > calm_turn["escalation_risk"]["risk_score"]
+        # An apology scores higher on empathy than an instruction without one.
+        assert (
+            res["reply_evaluation"]["evaluation_scores"]["empathy"]
+            > calm["reply_evaluation"]["evaluation_scores"]["empathy"]
+        )
 
     def test_coaching_report_recommendations_array_not_empty(self, client):
         """Coaching report contains non-empty lists for strengths, improvements, recommendations, and replies."""

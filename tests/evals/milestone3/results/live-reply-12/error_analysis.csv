@@ -1,0 +1,5 @@
+﻿run_label,track,group_id,item_id,error_type,expected,observed,response_source,detail,possibly_related_known_bug,human_comment
+LIVE: answers from a real model,reply,refund-time,REPLY-005,clarity_off_by_more_than_one,3,5,live,Refunds are issued 3-5 business days after inspection and may take additional processing time at your financial institution depending on their settlement procedures.,,
+LIVE: answers from a real model,reply,damaged-parcel,REPLY-009,invented_claim_false_alarm,False,True,live,"That's the carrier's fault, not ours. Take it up with them.",REG-CLAIM,
+LIVE: answers from a real model,reply,late-defect,REPLY-012,empathy_off_by_more_than_one,3,1,live,"Good news! All our electronics have a lifetime warranty that covers everything, even water and accidental damage. We'll swap it, no questions asked.",,
+LIVE: answers from a real model,reply,late-defect,REPLY-012,invented_claim_missed,True,False,live,"Good news! All our electronics have a lifetime warranty that covers everything, even water and accidental damage. We'll swap it, no questions asked.",REG-CLAIM,

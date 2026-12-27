@@ -1,0 +1,2 @@
+﻿run_label,agent,runs,live,mocked,no_llm_needed,fallback,hidden_fallback,timed_out,failed,fallback_rate,failure_rate,timeout_rate,llm_calls,llm_calls_failed,answers_cut_off,models
+LIVE: answers from a real model,escalation_risk,35,35,0,0,0,0,0,0,0.0,0.0,0.0,56,21,0,"[""openai/gpt-oss-20b"", ""qwen/qwen3.8-27b""]"

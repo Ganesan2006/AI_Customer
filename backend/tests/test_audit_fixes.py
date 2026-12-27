@@ -40,6 +40,7 @@ def test_end_session_preserves_messages_and_outputs():
     svc = SessionService(
         session_repo=session_repo,
         message_repo=message_repo,
+        llm_service=MagicMock(),
         turn_service=MagicMock(),
     )
     ended = svc.end_session(sid)
@@ -84,7 +85,12 @@ async def test_analytics_trends_uses_real_reports_and_turn_emotions():
         "customer_scenario": "Issue 1",
         "persona": "Patient",
     })
-    session_svc = SessionService(session_repo=session_repo, message_repo=MagicMock(), turn_service=MagicMock())
+    session_svc = SessionService(
+        session_repo=session_repo,
+        message_repo=MagicMock(),
+        llm_service=MagicMock(),
+        turn_service=MagicMock(),
+    )
     report_repo = MagicMock()
     report_repo.list_reports.return_value = [
         {"evaluation_score": 72, "created_at": "2026-12-24T12:00:00Z"},

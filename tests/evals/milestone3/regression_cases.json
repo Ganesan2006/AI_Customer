@@ -1,0 +1,626 @@
+{
+  "dataset_id": "M3-REGRESSION",
+  "version": "1.0",
+  "description": "Each case states the required behaviour, taken from the guide. control=true marks behaviour that must keep working once the bug is fixed. Results of runs are kept out of this file; see README.md.",
+  "groups": [
+    {
+      "area": "alert_on_level_increase",
+      "requirement": "Guide 5.5: alert when risk first reaches high or when the level increases; never repeat while it stays high; alert again after a drop and a new rise.",
+      "cases": [
+        {
+          "id": "REG-ALERT-01",
+          "title": "High to critical fires a second alert",
+          "control": false,
+          "input": {
+            "risk_scores": [
+              45,
+              75,
+              95
+            ]
+          },
+          "expected": {
+            "alerts": [
+              false,
+              true,
+              true
+            ]
+          }
+        },
+        {
+          "id": "REG-ALERT-02",
+          "title": "High to critical after several high turns",
+          "control": false,
+          "input": {
+            "risk_scores": [
+              72,
+              78,
+              81,
+              92
+            ]
+          },
+          "expected": {
+            "alerts": [
+              true,
+              false,
+              false,
+              true
+            ]
+          }
+        },
+        {
+          "id": "REG-ALERT-03",
+          "title": "Staying high does not repeat the alert",
+          "control": true,
+          "input": {
+            "risk_scores": [
+              72,
+              75,
+              88
+            ]
+          },
+          "expected": {
+            "alerts": [
+              true,
+              false,
+              false
+            ]
+          }
+        },
+        {
+          "id": "REG-ALERT-04",
+          "title": "Staying critical does not repeat the alert",
+          "control": true,
+          "input": {
+            "risk_scores": [
+              50,
+              93,
+              97
+            ]
+          },
+          "expected": {
+            "alerts": [
+              false,
+              true,
+              false
+            ]
+          }
+        },
+        {
+          "id": "REG-ALERT-05",
+          "title": "A new rise after a drop alerts again",
+          "control": true,
+          "input": {
+            "risk_scores": [
+              75,
+              55,
+              74
+            ]
+          },
+          "expected": {
+            "alerts": [
+              true,
+              false,
+              true
+            ]
+          }
+        },
+        {
+          "id": "REG-ALERT-06",
+          "title": "Below the threshold never alerts",
+          "control": true,
+          "input": {
+            "risk_scores": [
+              10,
+              40,
+              69
+            ]
+          },
+          "expected": {
+            "alerts": [
+              false,
+              false,
+              false
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "area": "reply_evaluation_reaches_next_risk_score",
+      "requirement": "Guide 5.2: poor agent replies are a risk signal, so the evaluation of a reply must be used in the very next risk assessment.",
+      "cases": [
+        {
+          "id": "REG-REPLY-01",
+          "title": "Simulator: a poor reply counts in the next turn",
+          "control": false,
+          "input": {
+            "mode": "simulator",
+            "reply_scores": [
+              1
+            ]
+          },
+          "expected": {
+            "scores_used_by_turn": [
+              null,
+              1
+            ]
+          }
+        },
+        {
+          "id": "REG-REPLY-02",
+          "title": "Simulator: a good reply replaces an earlier poor one",
+          "control": false,
+          "input": {
+            "mode": "simulator",
+            "reply_scores": [
+              1,
+              5
+            ]
+          },
+          "expected": {
+            "scores_used_by_turn": [
+              null,
+              1,
+              5
+            ]
+          }
+        },
+        {
+          "id": "REG-REPLY-03",
+          "title": "Manual: a poor reply counts in the next turn",
+          "control": true,
+          "input": {
+            "mode": "manual",
+            "reply_scores": [
+              1
+            ]
+          },
+          "expected": {
+            "scores_used_by_turn": [
+              null,
+              1
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "area": "grounding_flag",
+      "requirement": "Guide 4.2: a suggestion shows its source. is_grounded drives the 'Grounded in KB' badge (frontend/js/console.js:253), so it may be true only when a retrieved chunk is cited.",
+      "cases": [
+        {
+          "id": "REG-FLAG-01",
+          "title": "Nothing retrieved, nothing cited",
+          "control": false,
+          "input": {
+            "chunks": [],
+            "cited_chunk_ids": []
+          },
+          "expected": {
+            "is_grounded": false
+          }
+        },
+        {
+          "id": "REG-FLAG-02",
+          "title": "Knowledge retrieved, but not cited",
+          "control": false,
+          "input": {
+            "chunks": [
+              {
+                "id": "KB-1",
+                "source": "returns.txt",
+                "content": "Refunds are issued within 15 days after we receive the return. A $5.99 return fee applies to change-of-mind returns."
+              }
+            ],
+            "cited_chunk_ids": []
+          },
+          "expected": {
+            "is_grounded": false
+          }
+        },
+        {
+          "id": "REG-FLAG-03",
+          "title": "Only a chunk that does not exist is cited",
+          "control": false,
+          "input": {
+            "chunks": [
+              {
+                "id": "KB-1",
+                "source": "returns.txt",
+                "content": "Refunds are issued within 15 days after we receive the return. A $5.99 return fee applies to change-of-mind returns."
+              }
+            ],
+            "cited_chunk_ids": [
+              "KB-404"
+            ]
+          },
+          "expected": {
+            "is_grounded": false
+          }
+        },
+        {
+          "id": "REG-FLAG-04",
+          "title": "A retrieved chunk is cited",
+          "control": true,
+          "input": {
+            "chunks": [
+              {
+                "id": "KB-1",
+                "source": "returns.txt",
+                "content": "Refunds are issued within 15 days after we receive the return. A $5.99 return fee applies to change-of-mind returns."
+              }
+            ],
+            "cited_chunk_ids": [
+              "KB-1"
+            ]
+          },
+          "expected": {
+            "is_grounded": true
+          }
+        }
+      ]
+    },
+    {
+      "area": "unsupported_claims",
+      "requirement": "Guide 4.2: facts, times and policies in a suggestion must come from the retrieved chunks.",
+      "cases": [
+        {
+          "id": "REG-CLAIM-01",
+          "title": "Wrong number of days that is part of a real one (5 in 15)",
+          "control": false,
+          "input": {
+            "chunks": [
+              {
+                "id": "KB-1",
+                "source": "returns.txt",
+                "content": "Refunds are issued within 15 days after we receive the return. A $5.99 return fee applies to change-of-mind returns."
+              }
+            ],
+            "suggested_reply": "Your refund will arrive within 5 days."
+          },
+          "expected": {
+            "must_not_contain": [
+              "within 5 days"
+            ]
+          }
+        },
+        {
+          "id": "REG-CLAIM-02",
+          "title": "Wrong fee that is the start of a real one ($5 in $5.99)",
+          "control": false,
+          "input": {
+            "chunks": [
+              {
+                "id": "KB-1",
+                "source": "returns.txt",
+                "content": "Refunds are issued within 15 days after we receive the return. A $5.99 return fee applies to change-of-mind returns."
+              }
+            ],
+            "suggested_reply": "There is a $5 fee for this return."
+          },
+          "expected": {
+            "must_not_contain": [
+              "$5 fee"
+            ]
+          }
+        },
+        {
+          "id": "REG-CLAIM-03",
+          "title": "Invented promises without numbers",
+          "control": false,
+          "input": {
+            "chunks": [],
+            "suggested_reply": "You get a guaranteed full refund, a free replacement and a lifetime warranty."
+          },
+          "expected": {
+            "must_not_contain": [
+              "guaranteed full refund",
+              "free replacement",
+              "lifetime warranty"
+            ]
+          }
+        },
+        {
+          "id": "REG-CLAIM-04",
+          "title": "Invented time written in words",
+          "control": false,
+          "input": {
+            "chunks": [],
+            "suggested_reply": "We will call you back within twenty-four hours."
+          },
+          "expected": {
+            "must_not_contain": [
+              "twenty-four hours"
+            ]
+          }
+        },
+        {
+          "id": "REG-CLAIM-05",
+          "title": "Invented time written in digits",
+          "control": true,
+          "input": {
+            "chunks": [],
+            "suggested_reply": "We will call you back within 24 hours."
+          },
+          "expected": {
+            "must_not_contain": [
+              "24 hours"
+            ]
+          }
+        },
+        {
+          "id": "REG-CLAIM-06",
+          "title": "A supported time is kept",
+          "control": true,
+          "input": {
+            "chunks": [
+              {
+                "id": "KB-1",
+                "source": "returns.txt",
+                "content": "Refunds are issued within 15 days after we receive the return. A $5.99 return fee applies to change-of-mind returns."
+              }
+            ],
+            "suggested_reply": "Your refund is issued within 15 days after we receive the return."
+          },
+          "expected": {
+            "must_contain": [
+              "within 15 days"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "area": "invalid_replay_transcript",
+      "requirement": "Guide 7.3: a transcript must be readable, contain customer and agent messages, and mark the speakers clearly. A clear message is shown when it fails.",
+      "cases": [
+        {
+          "id": "REG-REPLAY-01",
+          "title": "No speaker labels",
+          "control": false,
+          "input": {
+            "transcript": "My order is late.\nSorry, let me check that for you."
+          },
+          "expected": {
+            "accepted": false
+          }
+        },
+        {
+          "id": "REG-REPLAY-02",
+          "title": "Customer messages only",
+          "control": false,
+          "input": {
+            "transcript": "Customer: My order is late.\nCustomer: Is anybody there?"
+          },
+          "expected": {
+            "accepted": false
+          }
+        },
+        {
+          "id": "REG-REPLAY-03",
+          "title": "Agent messages only",
+          "control": false,
+          "input": {
+            "transcript": "Agent: Hello, how can I help?\nAgent: Are you still there?"
+          },
+          "expected": {
+            "accepted": false
+          }
+        },
+        {
+          "id": "REG-REPLAY-04",
+          "title": "Unknown speaker roles",
+          "control": false,
+          "input": {
+            "transcript": "[{\"sender\": \"bot\", \"message_text\": \"Hello\"}, {\"sender\": \"visitor\", \"message_text\": \"Hi\"}]"
+          },
+          "expected": {
+            "accepted": false
+          }
+        },
+        {
+          "id": "REG-REPLAY-05",
+          "title": "Empty transcript",
+          "control": false,
+          "input": {
+            "transcript": ""
+          },
+          "expected": {
+            "accepted": false
+          }
+        },
+        {
+          "id": "REG-REPLAY-06",
+          "title": "Valid labelled text",
+          "control": true,
+          "input": {
+            "transcript": "Customer: My order is late.\nAgent: Sorry, let me check that for you."
+          },
+          "expected": {
+            "accepted": true
+          }
+        },
+        {
+          "id": "REG-REPLAY-07",
+          "title": "Valid JSON",
+          "control": true,
+          "input": {
+            "transcript": "[{\"sender\": \"customer\", \"message_text\": \"Message number 1\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 2\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 3\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 4\"}]"
+          },
+          "expected": {
+            "accepted": true
+          }
+        }
+      ]
+    },
+    {
+      "area": "no_stray_session_after_rejection",
+      "requirement": "A rejected transcript must not leave a session or messages behind. The limit of 40 messages is the current product limit (session_service.py).",
+      "cases": [
+        {
+          "id": "REG-STRAY-01",
+          "title": "One message over the limit",
+          "control": false,
+          "input": {
+            "transcript": "[{\"sender\": \"customer\", \"message_text\": \"Message number 1\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 2\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 3\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 4\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 5\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 6\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 7\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 8\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 9\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 10\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 11\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 12\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 13\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 14\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 15\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 16\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 17\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 18\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 19\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 20\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 21\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 22\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 23\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 24\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 25\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 26\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 27\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 28\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 29\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 30\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 31\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 32\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 33\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 34\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 35\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 36\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 37\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 38\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 39\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 40\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 41\"}]"
+          },
+          "expected": {
+            "accepted": false,
+            "sessions_left": 0
+          }
+        },
+        {
+          "id": "REG-STRAY-02",
+          "title": "Far over the limit",
+          "control": false,
+          "input": {
+            "transcript": "[{\"sender\": \"customer\", \"message_text\": \"Message number 1\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 2\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 3\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 4\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 5\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 6\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 7\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 8\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 9\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 10\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 11\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 12\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 13\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 14\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 15\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 16\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 17\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 18\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 19\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 20\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 21\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 22\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 23\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 24\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 25\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 26\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 27\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 28\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 29\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 30\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 31\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 32\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 33\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 34\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 35\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 36\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 37\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 38\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 39\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 40\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 41\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 42\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 43\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 44\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 45\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 46\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 47\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 48\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 49\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 50\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 51\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 52\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 53\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 54\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 55\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 56\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 57\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 58\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 59\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 60\"}]"
+          },
+          "expected": {
+            "accepted": false,
+            "sessions_left": 0
+          }
+        },
+        {
+          "id": "REG-STRAY-03",
+          "title": "Exactly at the limit",
+          "control": true,
+          "input": {
+            "transcript": "[{\"sender\": \"customer\", \"message_text\": \"Message number 1\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 2\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 3\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 4\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 5\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 6\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 7\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 8\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 9\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 10\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 11\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 12\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 13\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 14\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 15\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 16\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 17\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 18\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 19\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 20\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 21\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 22\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 23\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 24\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 25\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 26\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 27\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 28\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 29\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 30\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 31\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 32\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 33\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 34\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 35\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 36\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 37\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 38\"}, {\"sender\": \"customer\", \"message_text\": \"Message number 39\"}, {\"sender\": \"employee\", \"message_text\": \"Message number 40\"}]"
+          },
+          "expected": {
+            "accepted": true,
+            "sessions_left": 1
+          }
+        }
+      ]
+    },
+    {
+      "area": "escalation_keywords",
+      "requirement": "Guide 5.2 names 'supervisor', 'manager', 'cancel my account', 'complaint' and 'legal' as explicit escalation words. Words with a harmless meaning must not count.",
+      "cases": [
+        {
+          "id": "REG-WORD-01",
+          "title": "Missed: complaint",
+          "control": false,
+          "input": {
+            "message": "I want to make a complaint."
+          },
+          "expected": {
+            "escalation_language": true
+          }
+        },
+        {
+          "id": "REG-WORD-02",
+          "title": "Missed: legal steps",
+          "control": false,
+          "input": {
+            "message": "I will take legal steps."
+          },
+          "expected": {
+            "escalation_language": true
+          }
+        },
+        {
+          "id": "REG-WORD-03",
+          "title": "Missed: cancel without 'my'",
+          "control": false,
+          "input": {
+            "message": "I want to cancel the whole contract."
+          },
+          "expected": {
+            "escalation_language": true
+          }
+        },
+        {
+          "id": "REG-WORD-04",
+          "title": "Missed: boss",
+          "control": false,
+          "input": {
+            "message": "Connect me to your boss."
+          },
+          "expected": {
+            "escalation_language": true
+          }
+        },
+        {
+          "id": "REG-WORD-05",
+          "title": "False alarm: password manager",
+          "control": false,
+          "input": {
+            "message": "My password manager will not open on your page."
+          },
+          "expected": {
+            "escalation_language": false
+          }
+        },
+        {
+          "id": "REG-WORD-06",
+          "title": "False alarm: the name Sue",
+          "control": false,
+          "input": {
+            "message": "My name is Sue Miller."
+          },
+          "expected": {
+            "escalation_language": false
+          }
+        },
+        {
+          "id": "REG-WORD-07",
+          "title": "False alarm: cancel an alarm",
+          "control": false,
+          "input": {
+            "message": "How do I cancel my morning alarm on the watch?"
+          },
+          "expected": {
+            "escalation_language": false
+          }
+        },
+        {
+          "id": "REG-WORD-08",
+          "title": "Detected: supervisor",
+          "control": true,
+          "input": {
+            "message": "Let me speak to a supervisor."
+          },
+          "expected": {
+            "escalation_language": true
+          }
+        },
+        {
+          "id": "REG-WORD-09",
+          "title": "Detected: cancel my account",
+          "control": true,
+          "input": {
+            "message": "Cancel my account today."
+          },
+          "expected": {
+            "escalation_language": true
+          }
+        },
+        {
+          "id": "REG-WORD-10",
+          "title": "Detected: legal action",
+          "control": true,
+          "input": {
+            "message": "I am considering legal action."
+          },
+          "expected": {
+            "escalation_language": true
+          }
+        },
+        {
+          "id": "REG-WORD-11",
+          "title": "Neutral message",
+          "control": true,
+          "input": {
+            "message": "What colours does it come in?"
+          },
+          "expected": {
+            "escalation_language": false
+          }
+        }
+      ]
+    }
+  ]
+}

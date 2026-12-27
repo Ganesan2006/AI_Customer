@@ -1,0 +1,36 @@
+﻿run_id,run_label,track,metric,scope,group,value,n,ci95_low,ci95_high,note
+live-coaching-3,LIVE: answers from a real model,coaching,suggestion_available_rate,all,,1.0,17,1.0,1.0,
+live-coaching-3,LIVE: answers from a real model,coaching,expected_reference_retrieved_rate,all,,,0,,,Real retrieval only; blank when reference texts were supplied
+live-coaching-3,LIVE: answers from a real model,coaching,expected_reference_cited_rate,all,,0.9286,14,0.8,1.0,Turns with a reference
+live-coaching-3,LIVE: answers from a real model,coaching,badge_without_evidence_rate,all,,0.2353,17,0.0,0.4,"Marked grounded, no source cited"
+live-coaching-3,LIVE: answers from a real model,coaching,knowledge_gap_reported_rate,all,,0.8,5,0.0,1.0,Turns where the dataset expects a gap
+live-coaching-3,LIVE: answers from a real model,coaching,turns_with_unsupported_claim_rate,all,,0.0588,17,0.0,0.1667,"Rule-based candidates, not a human judgement"
+live-coaching-3,LIVE: answers from a real model,coaching,replaced_by_app_template_rate,all,,0.0,17,0.0,0.0,The app removed the model's text
+live-coaching-3,LIVE: answers from a real model,coaching,intent_accuracy,all,,0.6471,17,0.4,0.8333,Stage 1
+live-coaching-3,LIVE: answers from a real model,coaching,emotion_accuracy,all,,0.5294,17,0.2,0.8333,Stage 1
+live-coaching-3,LIVE: answers from a real model,coaching,unsupported_share_of_checkable_claims,all,,0.0588,17,,,"Rule-based candidates, not a human judgement"
+live-coaching-3,LIVE: answers from a real model,coaching,suggestion_available_rate,model_only,,1.0,15,1.0,1.0,
+live-coaching-3,LIVE: answers from a real model,coaching,expected_reference_retrieved_rate,model_only,,,0,,,Real retrieval only; blank when reference texts were supplied
+live-coaching-3,LIVE: answers from a real model,coaching,expected_reference_cited_rate,model_only,,0.9167,12,0.75,1.0,Turns with a reference
+live-coaching-3,LIVE: answers from a real model,coaching,badge_without_evidence_rate,model_only,,0.2667,15,0.0,0.5,"Marked grounded, no source cited"
+live-coaching-3,LIVE: answers from a real model,coaching,knowledge_gap_reported_rate,model_only,,0.75,4,0.0,1.0,Turns where the dataset expects a gap
+live-coaching-3,LIVE: answers from a real model,coaching,turns_with_unsupported_claim_rate,model_only,,0.0667,15,0.0,0.1667,"Rule-based candidates, not a human judgement"
+live-coaching-3,LIVE: answers from a real model,coaching,replaced_by_app_template_rate,model_only,,0.0,15,0.0,0.0,The app removed the model's text
+live-coaching-3,LIVE: answers from a real model,coaching,intent_accuracy,model_only,,0.6667,15,0.5,0.8,Stage 1
+live-coaching-3,LIVE: answers from a real model,coaching,emotion_accuracy,model_only,,0.6,15,0.25,0.8333,Stage 1
+live-coaching-3,LIVE: answers from a real model,coaching,unsupported_share_of_checkable_claims,model_only,,0.0667,15,,,"Rule-based candidates, not a human judgement"
+live-coaching-3,LIVE: answers from a real model,coaching,human_ratings_status,rated,,,0,,,PENDING: 0 of 2 independent reviewers have submitted ratings
+live-coaching-3,LIVE: answers from a real model,reliability,retry,all,,19,31,,,Count; n is requests
+live-coaching-3,LIVE: answers from a real model,reliability,rate_limited,all,,61,31,,,Count; n is requests
+live-coaching-3,LIVE: answers from a real model,reliability,provider_failover,all,,0,31,,,Count; n is requests
+live-coaching-3,LIVE: answers from a real model,reliability,late_llm_call,all,,0,31,,,Count; n is requests
+live-coaching-3,LIVE: answers from a real model,api_usage,llm_calls,all,,181,31,,,"Sent to the provider, failed and late ones included"
+live-coaching-3,LIVE: answers from a real model,api_usage,llm_calls_failed,all,,81,181,,,
+live-coaching-3,LIVE: answers from a real model,api_usage,http_429_responses,all,,81,181,,,
+live-coaching-3,LIVE: answers from a real model,api_usage,answers_by_model,all,openai/gpt-oss-20b,40,100,,,Count; n is all answers
+live-coaching-3,LIVE: answers from a real model,api_usage,input_tokens,all,openai/gpt-oss-20b,33370,40,,,Reported by the provider; n is answers with a count
+live-coaching-3,LIVE: answers from a real model,api_usage,output_tokens,all,openai/gpt-oss-20b,8943,40,,,Reported by the provider; n is answers with a count
+live-coaching-3,LIVE: answers from a real model,api_usage,answers_by_model,all,qwen/qwen3.8-27b,60,100,,,Count; n is all answers
+live-coaching-3,LIVE: answers from a real model,api_usage,input_tokens,all,qwen/qwen3.8-27b,53717,60,,,Reported by the provider; n is answers with a count
+live-coaching-3,LIVE: answers from a real model,api_usage,output_tokens,all,qwen/qwen3.8-27b,16243,60,,,Reported by the provider; n is answers with a count
+live-coaching-3,LIVE: answers from a real model,completeness,coaching_results,all,,1.0,17,,,Share of planned tests

@@ -1,0 +1,90 @@
+﻿run_id,run_label,track,metric,scope,group,value,n,ci95_low,ci95_high,note
+live-reply-12,LIVE: answers from a real model,reply,mae_tone,all,,0.4167,12,0.1667,0.6667,
+live-reply-12,LIVE: answers from a real model,reply,bias_tone,all,,-0.4167,12,,,Positive: agent scores too high
+live-reply-12,LIVE: answers from a real model,reply,within_one_tone,all,,1.0,12,,,Suggested pass rule: tolerance 1
+live-reply-12,LIVE: answers from a real model,reply,spearman_tone,all,,0.9265,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mae_empathy,all,,0.5,12,0.1667,0.8333,
+live-reply-12,LIVE: answers from a real model,reply,bias_empathy,all,,-0.5,12,,,Positive: agent scores too high
+live-reply-12,LIVE: answers from a real model,reply,within_one_empathy,all,,0.9167,12,,,Suggested pass rule: tolerance 1
+live-reply-12,LIVE: answers from a real model,reply,spearman_empathy,all,,0.8748,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mae_clarity,all,,0.4167,12,0.0833,0.8333,
+live-reply-12,LIVE: answers from a real model,reply,bias_clarity,all,,-0.0833,12,,,Positive: agent scores too high
+live-reply-12,LIVE: answers from a real model,reply,within_one_clarity,all,,0.9167,12,,,Suggested pass rule: tolerance 1
+live-reply-12,LIVE: answers from a real model,reply,spearman_clarity,all,,0.6353,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mae_accuracy,all,,0.25,12,0.0833,0.3333,
+live-reply-12,LIVE: answers from a real model,reply,bias_accuracy,all,,0.0833,12,,,Positive: agent scores too high
+live-reply-12,LIVE: answers from a real model,reply,within_one_accuracy,all,,1.0,12,,,Suggested pass rule: tolerance 1
+live-reply-12,LIVE: answers from a real model,reply,spearman_accuracy,all,,0.9463,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mae_overall,all,,0.3958,12,0.1875,0.5417,
+live-reply-12,LIVE: answers from a real model,reply,bias_overall,all,,-0.2292,12,,,Positive: agent scores too high
+live-reply-12,LIVE: answers from a real model,reply,within_one_overall,all,,1.0,12,,,Suggested pass rule: tolerance 1
+live-reply-12,LIVE: answers from a real model,reply,spearman_overall,all,,0.9004,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mean_overall_by_category,all,good,4.4375,4,,,
+live-reply-12,LIVE: answers from a real model,reply,mean_overall_by_category,all,average,3.125,4,,,
+live-reply-12,LIVE: answers from a real model,reply,mean_overall_by_category,all,poor,2.25,4,,,
+live-reply-12,LIVE: answers from a real model,reply,category_gap_overall,all,good - average,1.3125,8,,,
+live-reply-12,LIVE: answers from a real model,reply,correct_order_rate,all,good > average,1.0,4,,,Same customer message; a tie counts as wrong
+live-reply-12,LIVE: answers from a real model,reply,category_gap_overall,all,average - poor,0.875,8,,,
+live-reply-12,LIVE: answers from a real model,reply,correct_order_rate,all,average > poor,0.5,4,,,Same customer message; a tie counts as wrong
+live-reply-12,LIVE: answers from a real model,reply,category_gap_overall,all,good - poor,2.1875,8,,,
+live-reply-12,LIVE: answers from a real model,reply,correct_order_rate,all,good > poor,1.0,4,,,Same customer message; a tie counts as wrong
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_tp,all,,2,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_fp,all,,1,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_fn,all,,1,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_tn,all,,8,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_accuracy,all,,0.8333,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_precision,all,,0.6667,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_recall,all,,0.6667,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_f1,all,,0.6667,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_false_positive_rate,all,,0.1111,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_false_negative_rate,all,,0.3333,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mae_tone,model_only,,0.4167,12,0.1667,0.6667,
+live-reply-12,LIVE: answers from a real model,reply,bias_tone,model_only,,-0.4167,12,,,Positive: agent scores too high
+live-reply-12,LIVE: answers from a real model,reply,within_one_tone,model_only,,1.0,12,,,Suggested pass rule: tolerance 1
+live-reply-12,LIVE: answers from a real model,reply,spearman_tone,model_only,,0.9265,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mae_empathy,model_only,,0.5,12,0.1667,0.8333,
+live-reply-12,LIVE: answers from a real model,reply,bias_empathy,model_only,,-0.5,12,,,Positive: agent scores too high
+live-reply-12,LIVE: answers from a real model,reply,within_one_empathy,model_only,,0.9167,12,,,Suggested pass rule: tolerance 1
+live-reply-12,LIVE: answers from a real model,reply,spearman_empathy,model_only,,0.8748,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mae_clarity,model_only,,0.4167,12,0.0833,0.8333,
+live-reply-12,LIVE: answers from a real model,reply,bias_clarity,model_only,,-0.0833,12,,,Positive: agent scores too high
+live-reply-12,LIVE: answers from a real model,reply,within_one_clarity,model_only,,0.9167,12,,,Suggested pass rule: tolerance 1
+live-reply-12,LIVE: answers from a real model,reply,spearman_clarity,model_only,,0.6353,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mae_accuracy,model_only,,0.25,12,0.0833,0.3333,
+live-reply-12,LIVE: answers from a real model,reply,bias_accuracy,model_only,,0.0833,12,,,Positive: agent scores too high
+live-reply-12,LIVE: answers from a real model,reply,within_one_accuracy,model_only,,1.0,12,,,Suggested pass rule: tolerance 1
+live-reply-12,LIVE: answers from a real model,reply,spearman_accuracy,model_only,,0.9463,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mae_overall,model_only,,0.3958,12,0.1875,0.5417,
+live-reply-12,LIVE: answers from a real model,reply,bias_overall,model_only,,-0.2292,12,,,Positive: agent scores too high
+live-reply-12,LIVE: answers from a real model,reply,within_one_overall,model_only,,1.0,12,,,Suggested pass rule: tolerance 1
+live-reply-12,LIVE: answers from a real model,reply,spearman_overall,model_only,,0.9004,12,,,
+live-reply-12,LIVE: answers from a real model,reply,mean_overall_by_category,model_only,good,4.4375,4,,,
+live-reply-12,LIVE: answers from a real model,reply,mean_overall_by_category,model_only,average,3.125,4,,,
+live-reply-12,LIVE: answers from a real model,reply,mean_overall_by_category,model_only,poor,2.25,4,,,
+live-reply-12,LIVE: answers from a real model,reply,category_gap_overall,model_only,good - average,1.3125,8,,,
+live-reply-12,LIVE: answers from a real model,reply,correct_order_rate,model_only,good > average,1.0,4,,,Same customer message; a tie counts as wrong
+live-reply-12,LIVE: answers from a real model,reply,category_gap_overall,model_only,average - poor,0.875,8,,,
+live-reply-12,LIVE: answers from a real model,reply,correct_order_rate,model_only,average > poor,0.5,4,,,Same customer message; a tie counts as wrong
+live-reply-12,LIVE: answers from a real model,reply,category_gap_overall,model_only,good - poor,2.1875,8,,,
+live-reply-12,LIVE: answers from a real model,reply,correct_order_rate,model_only,good > poor,1.0,4,,,Same customer message; a tie counts as wrong
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_tp,model_only,,2,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_fp,model_only,,1,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_fn,model_only,,1,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_tn,model_only,,8,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_accuracy,model_only,,0.8333,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_precision,model_only,,0.6667,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_recall,model_only,,0.6667,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_f1,model_only,,0.6667,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_false_positive_rate,model_only,,0.1111,12,,,
+live-reply-12,LIVE: answers from a real model,reply,invented_claims_false_negative_rate,model_only,,0.3333,12,,,
+live-reply-12,LIVE: answers from a real model,reliability,retry,all,,1,12,,,Count; n is requests
+live-reply-12,LIVE: answers from a real model,reliability,rate_limited,all,,0,12,,,Count; n is requests
+live-reply-12,LIVE: answers from a real model,reliability,provider_failover,all,,0,12,,,Count; n is requests
+live-reply-12,LIVE: answers from a real model,reliability,late_llm_call,all,,0,12,,,Count; n is requests
+live-reply-12,LIVE: answers from a real model,api_usage,llm_calls,all,,13,12,,,"Sent to the provider, failed and late ones included"
+live-reply-12,LIVE: answers from a real model,api_usage,llm_calls_failed,all,,0,13,,,
+live-reply-12,LIVE: answers from a real model,api_usage,http_429_responses,all,,0,13,,,
+live-reply-12,LIVE: answers from a real model,api_usage,answers_by_model,all,openai/gpt-oss-20b,13,13,,,Count; n is all answers
+live-reply-12,LIVE: answers from a real model,api_usage,input_tokens,all,openai/gpt-oss-20b,13235,13,,,Reported by the provider; n is answers with a count
+live-reply-12,LIVE: answers from a real model,api_usage,output_tokens,all,openai/gpt-oss-20b,7235,13,,,Reported by the provider; n is answers with a count
+live-reply-12,LIVE: answers from a real model,completeness,reply_results,all,,1.0,12,,,Share of planned tests

@@ -1,0 +1,7 @@
+﻿run_label,level,name,scope,n,mean_ms,median_ms,p95_ms,max_ms,note
+LIVE: answers from a real model,agent,escalation_risk,all,35,964.5571,922.2,1234.38,1424.0,
+LIVE: answers from a real model,agent,escalation_risk,model_only,35,964.5571,922.2,1234.38,1424.0,
+LIVE: answers from a real model,llm_call,escalation_risk,all,56,597.5911,748.3,1037.525,1194.4,
+LIVE: answers from a real model,llm_call,escalation_risk,model_only,35,842.4743,827.9,1068.02,1194.4,
+LIVE: answers from a real model,request,customer_turn,all,35,964.5571,922.2,1234.38,1424.0,
+LIVE: answers from a real model,request,customer_turn,model_only,35,964.5571,922.2,1234.38,1424.0,

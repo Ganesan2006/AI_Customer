@@ -1,0 +1,7 @@
+﻿run_label,level,name,scope,n,mean_ms,median_ms,p95_ms,max_ms,note
+LIVE: answers from a real model,agent,reply_evaluation,all,12,1273.2833,1109.65,2411.95,3301.3,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,agent,reply_evaluation,model_only,12,1273.2833,1109.65,2411.95,3301.3,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,llm_call,reply_evaluation,all,13,1095.6692,1056.2,1531.6,1680.1,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,llm_call,reply_evaluation,model_only,13,1095.6692,1056.2,1531.6,1680.1,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,request,reply_evaluation,all,12,1273.2833,1109.65,2411.95,3301.3,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,request,reply_evaluation,model_only,12,1273.2833,1109.65,2411.95,3301.3,Fewer than 20 values: P95 is close to the maximum

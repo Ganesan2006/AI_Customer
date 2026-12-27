@@ -1,0 +1,29 @@
+﻿run_label,level,name,scope,n,mean_ms,median_ms,p95_ms,max_ms,note
+LIVE: answers from a real model,agent,coaching_suggestion,all,17,7381.0,1251.0,23449.2,26726.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,agent,coaching_suggestion,model_only,15,5421.2,1185.0,21777.4,22630.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,agent,escalation_risk,all,17,5070.3529,1175.0,17865.6,22664.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,agent,escalation_risk,model_only,17,5070.3529,1175.0,17865.6,22664.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,agent,intent_sentiment,all,17,728.3529,725.0,822.6,849.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,agent,intent_sentiment,model_only,17,728.3529,725.0,822.6,849.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,agent,knowledge_recommendation,all,17,1536.8235,1268.0,2689.6,7180.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,agent,knowledge_recommendation,model_only,17,1536.8235,1268.0,2689.6,7180.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,agent,reply_evaluation,all,13,1424.6154,1404.0,2068.0,2086.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,agent,reply_evaluation,model_only,13,1424.6154,1404.0,2068.0,2086.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,llm_call,coaching_suggestion,all,38,484.4237,211.2,1112.25,1126.6,
+LIVE: answers from a real model,llm_call,coaching_suggestion,model_only,15,967.0933,958.9,1124.29,1126.6,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,llm_call,escalation_risk,all,34,649.8118,731.8,1211.225,1689.1,
+LIVE: answers from a real model,llm_call,escalation_risk,model_only,17,1008.6647,996.7,1205.6,1235.6,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,llm_call,history_summary,all,8,410.35,427.65,695.615,796.1,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,llm_call,history_summary,model_only,5,533.24,505.8,738.68,796.1,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,llm_call,intent_sentiment,all,27,445.8444,503.0,756.81,811.8,
+LIVE: answers from a real model,llm_call,intent_sentiment,model_only,17,596.7471,584.2,774.6,811.8,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,llm_call,knowledge_query,all,27,351.1111,276.0,601.08,766.1,
+LIVE: answers from a real model,llm_call,knowledge_query,model_only,17,437.3176,408.1,634.66,766.1,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,llm_call,knowledge_selection,all,23,446.7609,533.8,691.61,759.1,
+LIVE: answers from a real model,llm_call,knowledge_selection,model_only,14,624.1786,667.5,716.005,759.1,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,llm_call,reply_evaluation,all,24,951.8625,1097.35,1954.88,2129.0,
+LIVE: answers from a real model,llm_call,reply_evaluation,model_only,15,1404.2733,1227.7,2017.07,2129.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,request,customer_turn,all,17,12656.8294,12969.1,25294.26,27996.5,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,request,customer_turn,model_only,15,10836.7267,11073.5,23849.81,23998.0,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,request,scripted_reply,all,14,2557.1286,1425.7,7383.87,17217.2,Fewer than 20 values: P95 is close to the maximum
+LIVE: answers from a real model,request,scripted_reply,model_only,13,1429.4308,1408.0,2070.94,2089.0,Fewer than 20 values: P95 is close to the maximum

@@ -1,0 +1,191 @@
+﻿run_id,run_label,track,metric,scope,group,value,n,ci95_low,ci95_high,note
+live-20261227T075854Z,LIVE: answers from a real model,coaching,suggestion_available_rate,all,,1.0,6,,,
+live-20261227T075854Z,LIVE: answers from a real model,coaching,expected_reference_retrieved_rate,all,,,0,,,Real retrieval only; blank when reference texts were supplied
+live-20261227T075854Z,LIVE: answers from a real model,coaching,expected_reference_cited_rate,all,,1.0,6,,,Turns with a reference
+live-20261227T075854Z,LIVE: answers from a real model,coaching,badge_without_evidence_rate,all,,0.0,6,,,"Marked grounded, no source cited"
+live-20261227T075854Z,LIVE: answers from a real model,coaching,knowledge_gap_reported_rate,all,,0.0,1,,,Turns where the dataset expects a gap
+live-20261227T075854Z,LIVE: answers from a real model,coaching,turns_with_unsupported_claim_rate,all,,0.1667,6,,,"Rule-based candidates, not a human judgement"
+live-20261227T075854Z,LIVE: answers from a real model,coaching,replaced_by_app_template_rate,all,,0.0,6,,,The app removed the model's text
+live-20261227T075854Z,LIVE: answers from a real model,coaching,intent_accuracy,all,,0.6667,6,,,Stage 1
+live-20261227T075854Z,LIVE: answers from a real model,coaching,emotion_accuracy,all,,0.8333,6,,,Stage 1
+live-20261227T075854Z,LIVE: answers from a real model,coaching,unsupported_share_of_checkable_claims,all,,0.0909,11,,,"Rule-based candidates, not a human judgement"
+live-20261227T075854Z,LIVE: answers from a real model,coaching,suggestion_available_rate,model_only,,1.0,6,,,
+live-20261227T075854Z,LIVE: answers from a real model,coaching,expected_reference_retrieved_rate,model_only,,,0,,,Real retrieval only; blank when reference texts were supplied
+live-20261227T075854Z,LIVE: answers from a real model,coaching,expected_reference_cited_rate,model_only,,1.0,6,,,Turns with a reference
+live-20261227T075854Z,LIVE: answers from a real model,coaching,badge_without_evidence_rate,model_only,,0.0,6,,,"Marked grounded, no source cited"
+live-20261227T075854Z,LIVE: answers from a real model,coaching,knowledge_gap_reported_rate,model_only,,0.0,1,,,Turns where the dataset expects a gap
+live-20261227T075854Z,LIVE: answers from a real model,coaching,turns_with_unsupported_claim_rate,model_only,,0.1667,6,,,"Rule-based candidates, not a human judgement"
+live-20261227T075854Z,LIVE: answers from a real model,coaching,replaced_by_app_template_rate,model_only,,0.0,6,,,The app removed the model's text
+live-20261227T075854Z,LIVE: answers from a real model,coaching,intent_accuracy,model_only,,0.6667,6,,,Stage 1
+live-20261227T075854Z,LIVE: answers from a real model,coaching,emotion_accuracy,model_only,,0.8333,6,,,Stage 1
+live-20261227T075854Z,LIVE: answers from a real model,coaching,unsupported_share_of_checkable_claims,model_only,,0.0909,11,,,"Rule-based candidates, not a human judgement"
+live-20261227T075854Z,LIVE: answers from a real model,coaching,human_ratings_status,rated,,,0,,,PENDING: 0 of 2 independent reviewers have submitted ratings
+live-20261227T075854Z,LIVE: answers from a real model,reply,mae_tone,all,,0.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,bias_tone,all,,0.0,3,,,Positive: agent scores too high
+live-20261227T075854Z,LIVE: answers from a real model,reply,within_one_tone,all,,1.0,3,,,Suggested pass rule: tolerance 1
+live-20261227T075854Z,LIVE: answers from a real model,reply,spearman_tone,all,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mae_empathy,all,,0.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,bias_empathy,all,,0.0,3,,,Positive: agent scores too high
+live-20261227T075854Z,LIVE: answers from a real model,reply,within_one_empathy,all,,1.0,3,,,Suggested pass rule: tolerance 1
+live-20261227T075854Z,LIVE: answers from a real model,reply,spearman_empathy,all,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mae_clarity,all,,0.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,bias_clarity,all,,0.0,3,,,Positive: agent scores too high
+live-20261227T075854Z,LIVE: answers from a real model,reply,within_one_clarity,all,,1.0,3,,,Suggested pass rule: tolerance 1
+live-20261227T075854Z,LIVE: answers from a real model,reply,spearman_clarity,all,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mae_accuracy,all,,0.3333,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,bias_accuracy,all,,0.3333,3,,,Positive: agent scores too high
+live-20261227T075854Z,LIVE: answers from a real model,reply,within_one_accuracy,all,,1.0,3,,,Suggested pass rule: tolerance 1
+live-20261227T075854Z,LIVE: answers from a real model,reply,spearman_accuracy,all,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mae_overall,all,,0.0833,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,bias_overall,all,,0.0833,3,,,Positive: agent scores too high
+live-20261227T075854Z,LIVE: answers from a real model,reply,within_one_overall,all,,1.0,3,,,Suggested pass rule: tolerance 1
+live-20261227T075854Z,LIVE: answers from a real model,reply,spearman_overall,all,,0.866,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mean_overall_by_category,all,good,5.0,1,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mean_overall_by_category,all,average,3.5,1,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mean_overall_by_category,all,poor,3.5,1,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,category_gap_overall,all,good - average,1.5,2,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,correct_order_rate,all,good > average,1.0,1,,,Same customer message; a tie counts as wrong
+live-20261227T075854Z,LIVE: answers from a real model,reply,category_gap_overall,all,average - poor,0.0,2,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,correct_order_rate,all,average > poor,0.0,1,,,Same customer message; a tie counts as wrong
+live-20261227T075854Z,LIVE: answers from a real model,reply,category_gap_overall,all,good - poor,1.5,2,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,correct_order_rate,all,good > poor,1.0,1,,,Same customer message; a tie counts as wrong
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_tp,all,,1,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_fp,all,,0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_fn,all,,0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_tn,all,,2,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_accuracy,all,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_precision,all,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_recall,all,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_f1,all,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_false_positive_rate,all,,0.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_false_negative_rate,all,,0.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mae_tone,model_only,,0.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,bias_tone,model_only,,0.0,3,,,Positive: agent scores too high
+live-20261227T075854Z,LIVE: answers from a real model,reply,within_one_tone,model_only,,1.0,3,,,Suggested pass rule: tolerance 1
+live-20261227T075854Z,LIVE: answers from a real model,reply,spearman_tone,model_only,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mae_empathy,model_only,,0.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,bias_empathy,model_only,,0.0,3,,,Positive: agent scores too high
+live-20261227T075854Z,LIVE: answers from a real model,reply,within_one_empathy,model_only,,1.0,3,,,Suggested pass rule: tolerance 1
+live-20261227T075854Z,LIVE: answers from a real model,reply,spearman_empathy,model_only,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mae_clarity,model_only,,0.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,bias_clarity,model_only,,0.0,3,,,Positive: agent scores too high
+live-20261227T075854Z,LIVE: answers from a real model,reply,within_one_clarity,model_only,,1.0,3,,,Suggested pass rule: tolerance 1
+live-20261227T075854Z,LIVE: answers from a real model,reply,spearman_clarity,model_only,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mae_accuracy,model_only,,0.3333,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,bias_accuracy,model_only,,0.3333,3,,,Positive: agent scores too high
+live-20261227T075854Z,LIVE: answers from a real model,reply,within_one_accuracy,model_only,,1.0,3,,,Suggested pass rule: tolerance 1
+live-20261227T075854Z,LIVE: answers from a real model,reply,spearman_accuracy,model_only,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mae_overall,model_only,,0.0833,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,bias_overall,model_only,,0.0833,3,,,Positive: agent scores too high
+live-20261227T075854Z,LIVE: answers from a real model,reply,within_one_overall,model_only,,1.0,3,,,Suggested pass rule: tolerance 1
+live-20261227T075854Z,LIVE: answers from a real model,reply,spearman_overall,model_only,,0.866,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mean_overall_by_category,model_only,good,5.0,1,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mean_overall_by_category,model_only,average,3.5,1,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,mean_overall_by_category,model_only,poor,3.5,1,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,category_gap_overall,model_only,good - average,1.5,2,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,correct_order_rate,model_only,good > average,1.0,1,,,Same customer message; a tie counts as wrong
+live-20261227T075854Z,LIVE: answers from a real model,reply,category_gap_overall,model_only,average - poor,0.0,2,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,correct_order_rate,model_only,average > poor,0.0,1,,,Same customer message; a tie counts as wrong
+live-20261227T075854Z,LIVE: answers from a real model,reply,category_gap_overall,model_only,good - poor,1.5,2,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,correct_order_rate,model_only,good > poor,1.0,1,,,Same customer message; a tie counts as wrong
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_tp,model_only,,1,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_fp,model_only,,0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_fn,model_only,,0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_tn,model_only,,2,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_accuracy,model_only,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_precision,model_only,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_recall,model_only,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_f1,model_only,,1.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_false_positive_rate,model_only,,0.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,reply,invented_claims_false_negative_rate,model_only,,0.0,3,,,
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_accuracy,all,,0.5,6,,,
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_within_one,all,,0.8333,6,,,
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_macro_f1,all,,0.4167,6,,,
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_bias,all,,0.6667,6,,,In levels; positive: agent rates too high
+live-20261227T075854Z,LIVE: answers from a real model,risk,change_direction_accuracy,all,,0.4,6,,,"Rises, same or falls against the turn before"
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_precision,all,low,1.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_recall,all,low,1.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_f1,all,low,1.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_precision,all,medium,,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_recall,all,medium,0.0,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_f1,all,medium,0.0,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_precision,all,high,0.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_recall,all,high,0.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_f1,all,high,0.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_precision,all,critical,0.5,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_recall,all,critical,1.0,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_f1,all,critical,0.6667,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_accuracy,all,,0.6667,6,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_precision,all,,0.6,5,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_recall,all,,1.0,3,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_f1,all,,0.75,5,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_false_positive_rate,all,,0.6667,3,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_false_negative_rate,all,,0.0,3,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_accuracy,all,,0.5,6,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_precision,all,,0.0,1,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_recall,all,,0.0,2,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_f1,all,,0.0,3,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_false_positive_rate,all,,0.25,4,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_false_negative_rate,all,,1.0,2,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_timing_precision,all,,0.0,1,,,Alerts matched within one turn; complete conversations only; n is alerts raised
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_timing_recall,all,,0.0,2,,,Alerts matched within one turn; complete conversations only; n is alerts expected
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_timing_f1,all,,0.0,3,,,Alerts matched within one turn; complete conversations only
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_mean_delay_turns,all,,,0,,,Positive: late
+live-20261227T075854Z,LIVE: answers from a real model,risk,missed_alerts,all,,2,2,,,Alerts matched within one turn; complete conversations only
+live-20261227T075854Z,LIVE: answers from a real model,risk,extra_alerts,all,,1,1,,,Alerts matched within one turn; complete conversations only
+live-20261227T075854Z,LIVE: answers from a real model,risk,repeated_alerts,all,,0,1,,,Alert although the level did not rise
+live-20261227T075854Z,LIVE: answers from a real model,risk,false_alarm_conversation_rate,all,,,0,,,Conversations that expect no alert
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_on_high_to_critical_rate,all,,0.0,1,,,Alert on the turn where the dataset expects high to critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_on_observed_high_to_critical_rate,all,,0.0,1,,,Alert when the agent's own level goes from high to critical; the rules require 100%
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_accuracy,model_only,,0.5,6,,,
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_within_one,model_only,,0.8333,6,,,
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_macro_f1,model_only,,0.4167,6,,,
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_bias,model_only,,0.6667,6,,,In levels; positive: agent rates too high
+live-20261227T075854Z,LIVE: answers from a real model,risk,change_direction_accuracy,model_only,,0.4,6,,,"Rises, same or falls against the turn before"
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_precision,model_only,low,1.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_recall,model_only,low,1.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_f1,model_only,low,1.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_precision,model_only,medium,,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_recall,model_only,medium,0.0,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_f1,model_only,medium,0.0,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_precision,model_only,high,0.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_recall,model_only,high,0.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_f1,model_only,high,0.0,1,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_precision,model_only,critical,0.5,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_recall,model_only,critical,1.0,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,level_f1,model_only,critical,0.6667,2,,,n is the number of expected turns
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_accuracy,model_only,,0.6667,6,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_precision,model_only,,0.6,5,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_recall,model_only,,1.0,3,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_f1,model_only,,0.75,5,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_false_positive_rate,model_only,,0.6667,3,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,high_risk_false_negative_rate,model_only,,0.0,3,,,Turn is high or critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_accuracy,model_only,,0.5,6,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_precision,model_only,,0.0,1,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_recall,model_only,,0.0,2,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_f1,model_only,,0.0,3,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_false_positive_rate,model_only,,0.25,4,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_exact_turn_false_negative_rate,model_only,,1.0,2,,,Alert on exactly the expected turn
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_timing_precision,model_only,,0.0,1,,,Alerts matched within one turn; complete conversations only; n is alerts raised
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_timing_recall,model_only,,0.0,2,,,Alerts matched within one turn; complete conversations only; n is alerts expected
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_timing_f1,model_only,,0.0,3,,,Alerts matched within one turn; complete conversations only
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_mean_delay_turns,model_only,,,0,,,Positive: late
+live-20261227T075854Z,LIVE: answers from a real model,risk,missed_alerts,model_only,,2,2,,,Alerts matched within one turn; complete conversations only
+live-20261227T075854Z,LIVE: answers from a real model,risk,extra_alerts,model_only,,1,1,,,Alerts matched within one turn; complete conversations only
+live-20261227T075854Z,LIVE: answers from a real model,risk,repeated_alerts,model_only,,0,1,,,Alert although the level did not rise
+live-20261227T075854Z,LIVE: answers from a real model,risk,false_alarm_conversation_rate,model_only,,,0,,,Conversations that expect no alert
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_on_high_to_critical_rate,model_only,,0.0,1,,,Alert on the turn where the dataset expects high to critical
+live-20261227T075854Z,LIVE: answers from a real model,risk,alert_on_observed_high_to_critical_rate,model_only,,0.0,1,,,Alert when the agent's own level goes from high to critical; the rules require 100%
+live-20261227T075854Z,LIVE: answers from a real model,reliability,retry,all,,0,25,,,Count; n is requests
+live-20261227T075854Z,LIVE: answers from a real model,reliability,rate_limited,all,,0,25,,,Count; n is requests
+live-20261227T075854Z,LIVE: answers from a real model,reliability,provider_failover,all,,0,25,,,Count; n is requests
+live-20261227T075854Z,LIVE: answers from a real model,reliability,late_llm_call,all,,0,25,,,Count; n is requests
+live-20261227T075854Z,LIVE: answers from a real model,api_usage,llm_calls,all,,77,25,,,"Sent to the provider, failed and late ones included"
+live-20261227T075854Z,LIVE: answers from a real model,api_usage,llm_calls_failed,all,,0,77,,,
+live-20261227T075854Z,LIVE: answers from a real model,api_usage,http_429_responses,all,,0,77,,,
+live-20261227T075854Z,LIVE: answers from a real model,api_usage,answers_by_model,all,openai/gpt-oss-20b,77,77,,,Count; n is all answers
+live-20261227T075854Z,LIVE: answers from a real model,api_usage,input_tokens,all,openai/gpt-oss-20b,66082,77,,,Reported by the provider; n is answers with a count
+live-20261227T075854Z,LIVE: answers from a real model,api_usage,output_tokens,all,openai/gpt-oss-20b,18413,77,,,Reported by the provider; n is answers with a count
+live-20261227T075854Z,LIVE: answers from a real model,completeness,coaching_results,all,,1.0,6,,,Share of planned tests
+live-20261227T075854Z,LIVE: answers from a real model,completeness,reply_results,all,,1.0,3,,,Share of planned tests
+live-20261227T075854Z,LIVE: answers from a real model,completeness,risk_results,all,,1.0,6,,,Share of planned tests

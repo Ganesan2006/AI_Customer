@@ -1,7 +1,8 @@
 # Running the Milestone 3 evaluation
 
-The runner sends the datasets through the real application in one process and scores the answers. No live run has
-been done yet.
+The runner sends the datasets through the real application in one process and scores the answers. The live
+results of 2026-12-27 are described in the
+[testing report](reports/individual_testing_report/Milestone3_Individual_Testing_Report.md).
 
 ```bash
 python tests/evals/milestone3/run_evaluation.py check                # credentials set or not, planned calls
@@ -10,6 +11,47 @@ python tests/evals/milestone3/run_evaluation.py run --mode live      # prints th
 ```
 
 Results go to `results/<run id>/`. Each run folder has a `REPRODUCE.md` that lists its files, commit and settings.
+
+## Dependencies
+
+The results were produced with Python 3.11. From the repository root:
+
+```bash
+pip install -r backend/requirements.txt -r rag_service/requirements.txt pytest pytest-asyncio
+pip install matplotlib        # only to redraw the figures of the testing report
+```
+
+## Saved live runs
+
+| Folder in `results/` | Content |
+| --- | --- |
+| `live-20261227T075854Z` | Pilot: 1 coaching scenario, 3 replies, 1 integrated risk conversation |
+| `live-reply-12` | 12 replies: 3 copied from the pilot, 9 new |
+| `live-risk-isolated-7` | 7 risk conversations with the risk agent alone |
+| `live-coaching-3` | 3 coaching scenarios: 1 copied from the pilot, 2 new. **Reviewers use the rating sheets in this folder** |
+
+Do not add up the folders: 14 records are copies, recognisable by the pilot's `run_id`. Without them there are 89 requests.
+
+All four runs used commit `179e4c6`. The analysis can be repeated exactly, without sending anything:
+
+```bash
+python tests/evals/milestone3/run_evaluation.py report --run-dir tests/evals/milestone3/results/live-coaching-3
+python tests/evals/milestone3/reports/individual_testing_report/build_figures.py
+```
+
+To repeat the tests themselves, use these **paid** commands. They start new folders and repeat every item, about 219 model
+calls plus retries and summaries. Answers will differ from the saved ones.
+
+```bash
+python tests/evals/milestone3/run_evaluation.py run --mode live --limit 1 --pace-seconds 75 --confirm-paid-calls
+python tests/evals/milestone3/run_evaluation.py run --mode live --track reply --limit 4 --pace-seconds 15 --confirm-paid-calls
+python tests/evals/milestone3/run_evaluation.py run --mode live --track risk --risk-mode isolated --limit 7 --pace-seconds 25 --confirm-paid-calls
+python tests/evals/milestone3/run_evaluation.py run --mode live --track coaching --limit 3 --pace-seconds 65 --confirm-paid-calls
+```
+
+The commands in `REPRODUCE.md` of `live-reply-12` and `live-coaching-3` contain `--resume`. They continued a prepared
+folder, so on the finished folder they send nothing. Use the commands above instead. At 100 requests per day, spread the
+runs over several days; otherwise the app switches to its second model, as it did on 2026-12-27.
 
 ## What runs
 

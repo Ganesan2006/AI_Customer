@@ -1,0 +1,5 @@
+﻿run_label,expected,low,medium,high,critical
+LIVE: answers from a real model,low,1,0,0,0
+LIVE: answers from a real model,medium,0,0,1,1
+LIVE: answers from a real model,high,0,0,0,1
+LIVE: answers from a real model,critical,0,0,0,2

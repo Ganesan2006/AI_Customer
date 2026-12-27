@@ -1,0 +1,6 @@
+﻿run_label,agent,runs,live,mocked,no_llm_needed,fallback,hidden_fallback,timed_out,failed,fallback_rate,failure_rate,timeout_rate,llm_calls,llm_calls_failed,answers_cut_off,models
+LIVE: answers from a real model,intent_sentiment,17,17,0,0,0,0,0,0,0.0,0.0,0.0,27,10,0,"[""openai/gpt-oss-20b"", ""qwen/qwen3.8-27b""]"
+LIVE: answers from a real model,knowledge_recommendation,17,14,0,3,0,0,0,0,0.0,0.0,0.0,50,19,0,"[""openai/gpt-oss-20b"", ""qwen/qwen3.8-27b""]"
+LIVE: answers from a real model,coaching_suggestion,17,15,0,0,2,0,0,0,0.1176,0.0,0.0,38,23,0,"[""openai/gpt-oss-20b"", ""qwen/qwen3.8-27b""]"
+LIVE: answers from a real model,escalation_risk,17,17,0,0,0,0,0,0,0.0,0.0,0.0,34,17,0,"[""openai/gpt-oss-20b"", ""qwen/qwen3.8-27b""]"
+LIVE: answers from a real model,reply_evaluation,14,13,0,0,1,0,0,0,0.0714,0.0,0.0,24,9,2,"[""openai/gpt-oss-20b"", ""qwen/qwen3.8-27b""]"

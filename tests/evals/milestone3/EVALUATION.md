@@ -32,7 +32,8 @@ pip install matplotlib        # only to redraw the figures of the testing report
 
 Do not add up the folders: 14 records are copies, recognisable by the pilot's `run_id`. Without them there are 89 requests.
 
-All four runs used commit `179e4c6`. The analysis can be repeated exactly, without sending anything:
+All four runs used commit `179e4c6`, now `4f68fbc` (see the note below). The analysis can be repeated exactly, without
+sending anything:
 
 ```bash
 python tests/evals/milestone3/run_evaluation.py report --run-dir tests/evals/milestone3/results/live-coaching-3
@@ -52,6 +53,24 @@ python tests/evals/milestone3/run_evaluation.py run --mode live --track coaching
 The commands in `REPRODUCE.md` of `live-reply-12` and `live-coaching-3` contain `--resume`. They continued a prepared
 folder, so on the finished folder they send nothing. Use the commands above instead. At 100 requests per day, spread the
 runs over several days; otherwise the app switches to its second model, as it did on 2026-12-27.
+
+### Commit provenance
+
+The run manifests, the `REPRODUCE.md` files and the testing report name the commit that was checked out during the runs.
+Its commit message was edited later, which changed the hash but no file:
+
+| | Commit |
+| --- | --- |
+| Recorded in the results | `179e4c614f4b6adb960631200a1c73c76022ae73` |
+| Same content in the current history | `4f68fbcac82016dda08e6f708ef974fdaa7279ae` |
+| Git tree of both | `09e65af0f2a208ac6b046a420fdfe25ddce78d47` |
+
+The recorded hash may be missing from a new clone. Check out `4f68fbc` wherever a `REPRODUCE.md` names `179e4c6`. The
+saved results keep the original hash, because it records what was run. To confirm the tree:
+
+```bash
+git rev-parse 4f68fbcac82016dda08e6f708ef974fdaa7279ae^{tree}
+```
 
 ## What runs
 

@@ -1,3 +1,4 @@
+import threading
 import time
 from typing import Any, Dict, List
 
@@ -428,6 +429,36 @@ async def test_partial_agent_failures_and_timeout_degrade_gracefully():
             assert eval_out["evaluation_status"]["status"] == "fallback"
             assert eval_out["invented_claims_detected"] is True
             assert eval_out["evaluation_scores"]["accuracy"] <= 2
+    finally:
+        backend_app.dependency_overrides.clear()
+
+
+@pytest.mark.anyio
+async def test_stage_two_agents_run_at_the_same_time():
+    """Each agent waits for the other to start, so running them one after the other breaks the barrier."""
+    session_service, _ = _wire_harness()
+    both_started = threading.Barrier(2, timeout=2)
+    turn_service = session_service.turn_service
+
+    def wait_for_the_other(run):
+        def wrapped(*args, **kwargs):
+            both_started.wait()
+            return run(*args, **kwargs)
+        return wrapped
+
+    turn_service.coaching_agent.suggest = wait_for_the_other(turn_service.coaching_agent.suggest)
+    turn_service.risk_monitor_agent.assess = wait_for_the_other(turn_service.risk_monitor_agent.assess)
+    backend_app.dependency_overrides[get_session_service] = lambda: session_service
+    try:
+        async with AsyncClient(transport=ASGITransport(app=backend_app), base_url="http://test") as client:
+            res = await client.post("/api/sessions", json={
+                "interaction_mode": "manual", "product_name": "AeroSound Pro", "product_context": "",
+                "customer_scenario": "My device is broken.",
+            })
+        assert res.status_code == 201
+        statuses = res.json()["initial_turn"]["agent_statuses"]
+        assert statuses["coaching_suggestion"]["status"] == "completed"
+        assert statuses["escalation_risk"]["status"] == "completed"
     finally:
         backend_app.dependency_overrides.clear()
 

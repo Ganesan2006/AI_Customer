@@ -7,6 +7,7 @@
 | `escalation_risk_dataset.json` | C. Escalation risk per turn | 10 conversations, 46 customer turns |
 | `regression_cases.json` | D. Known bugs and the behaviour around them | 40 cases: 25 bugs, 15 controls |
 | `kb_references.json` | Knowledge base text the expected answers rely on | 14 entries |
+| `risk_reference_knowledge.json` | Which of those entries each risk turn receives in an evaluation; needs human review | 46 turns |
 
 ## Status of the labels
 
@@ -27,7 +28,7 @@ alert follows the alert rules in guide section 5.5. It cannot judge whether a la
 ## Run the regression cases (offline)
 
 ```bash
-python -m pytest tests/evals/milestone3 -o addopts="" -q
+python -m pytest tests/evals/milestone3/test_regression_cases.py -o addopts="" -q
 ```
 
 The real application code runs with a scripted LLM, an in-memory database and a fake RAG service. Result on
@@ -51,10 +52,6 @@ Two expectations were confirmed as project decisions on 2026-12-27:
   text is used instead.
 - A suggestion without supporting knowledge evidence does not show the "Grounded in KB" badge (REG-FLAG-01 to 03).
 
-## Before a live run
+## Run the evaluation
 
-1. Load `Customer_Support_Knowledge_Base_50_QA.pdf` (in `rag_service/sample_docs/`) and the GlideKey K75 guide into
-   the knowledge base. The deployed knowledge base held the GlideKey guide on the last recorded run; the PDF was not
-   checked.
-2. Store outputs under `results/` in this folder, with date, commit and model name. Do not write them into the datasets.
-3. Score suggestions with the rubric independently, then compare. Discuss scores that differ by 2 or more.
+See [EVALUATION.md](EVALUATION.md). Do not write outputs into the datasets.

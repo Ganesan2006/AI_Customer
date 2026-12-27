@@ -18,9 +18,11 @@ from tests.e2e.helpers import (
     assert_valid_product,
     assert_valid_session,
     assert_valid_message,
-    assert_valid_agent_outputs,
     assert_valid_coaching_report,
     assert_valid_knowledge_document,
+    assert_valid_reply_evaluation,
+    assert_valid_turn_output,
+    get_turn_outputs,
 )
 
 pytestmark = pytest.mark.tier1
@@ -104,12 +106,18 @@ class TestSessionCreation:
             "customer_scenario": "Inquiry regarding SAML SSO configuration options.",
             "persona": "Standard",
             "emotional_progression": None,
-            "replay_transcript": '[{"sender": "customer", "message_text": "How do I configure SAML?"}]',
+            "replay_transcript": '[{"sender": "customer", "message_text": "How do I configure SAML?"}, '
+                                 '{"sender": "employee", "message_text": "I will send you the setup guide."}]',
         }
         response = client.post("/api/sessions", json=payload)
         assert response.status_code in (200, 201)
         data = response.json()
         assert_valid_session(data, expected_mode="replay")
+        messages = client.get(f"/api/sessions/{data['session_id']}/messages").json()
+        assert [(m["sender"], m["message_text"]) for m in messages] == [
+            ("customer", "How do I configure SAML?"),
+            ("employee", "I will send you the setup guide."),
+        ]
 
     def test_post_session_seeds_initial_msg(self, client, sample_session_payload):
         """POST /api/sessions automatically seeds an initial customer message."""
@@ -223,39 +231,38 @@ class TestSessionDetail:
         assert_valid_session(data)
 
     def test_get_session_by_id_agent_outputs(self, client, sample_session_payload):
-        """GET /api/sessions/{id} includes agent_outputs structure."""
+        """GET /api/sessions/{id}/turn-outputs returns one saved output for the opening message."""
         res_create = client.post("/api/sessions", json=sample_session_payload)
         session_id = res_create.json()["session_id"]
 
-        response = client.get(f"/api/sessions/{session_id}")
-        assert response.status_code == 200
-        data = response.json()
-        assert "agent_outputs" in data
-        assert data["agent_outputs"] is not None
+        messages = client.get(f"/api/sessions/{session_id}/messages").json()
+        outputs = get_turn_outputs(client, session_id)
+        assert [o["message_id"] for o in outputs] == [messages[0]["message_id"]]
 
     def test_get_session_by_id_6_sections(self, client, sample_session_payload):
-        """GET /api/sessions/{id} agent_outputs includes all 6 sections."""
+        """The saved opening turn has every agent section and matches the create response."""
         res_create = client.post("/api/sessions", json=sample_session_payload)
         session_id = res_create.json()["session_id"]
 
-        response = client.get(f"/api/sessions/{session_id}")
-        assert response.status_code == 200
-        outputs = response.json().get("agent_outputs")
-        assert outputs is not None
-        assert_valid_agent_outputs(outputs)
+        saved = get_turn_outputs(client, session_id)[0]
+        assert_valid_turn_output(saved, expected_turn_number=1)
+        created = res_create.json()["initial_turn"]
+        for section in ("turn_analysis", "knowledge_recommendation", "coaching_suggestion", "escalation_risk"):
+            assert saved[section] == created[section], f"Saved {section} differs from the create response"
 
     def test_get_session_by_id_warranty(self, client, sample_session_payload):
-        """GET /api/sessions/{id} agent_outputs contains product warranty status."""
+        """The session's product resolves to a catalog entry that states its warranty.
+
+        The API no longer returns a warranty_status field; the catalog is where it is available.
+        """
         res_create = client.post("/api/sessions", json=sample_session_payload)
         session_id = res_create.json()["session_id"]
 
         response = client.get(f"/api/sessions/{session_id}")
         assert response.status_code == 200
-        outputs = response.json().get("agent_outputs", {})
-        prod_info = outputs.get("product_information", {})
-        assert "warranty_status" in prod_info
-        assert isinstance(prod_info["warranty_status"], str)
-        assert len(prod_info["warranty_status"]) > 0
+        catalog = {p["product_name"]: p for p in client.get("/api/products").json()}
+        product = catalog[response.json()["product_name"]]
+        assert "1-year hardware warranty" in product["product_description"]
 
 
 # ============================================================================
@@ -283,8 +290,14 @@ class TestMessagesSend:
         assert data["simulated_customer_reply"] is not None
         assert_valid_message(data["simulated_customer_reply"], expected_session_id=session_id, expected_sender="customer")
 
-        assert "agent_outputs" in data
-        assert_valid_agent_outputs(data["agent_outputs"])
+        assert_valid_turn_output(
+            data["turn_output"],
+            expected_message_id=data["simulated_customer_reply"]["message_id"],
+            expected_turn_number=2,
+        )
+        assert_valid_reply_evaluation(
+            data["reply_evaluation"], msg_payload["message_text"], data["saved_message"]["message_id"]
+        )
 
     def test_post_message_employee_manual(self, client, sample_manual_session_payload):
         """POST /api/sessions/{id}/messages in manual mode does not generate simulated reply."""
@@ -298,7 +311,11 @@ class TestMessagesSend:
 
         assert data["saved_message"]["sender"] == "employee"
         assert data["simulated_customer_reply"] is None
-        assert_valid_agent_outputs(data["agent_outputs"])
+        # No new customer message, so no new turn: the employee reply is evaluated instead.
+        assert data["turn_output"] is None
+        assert_valid_reply_evaluation(
+            data["reply_evaluation"], msg_payload["message_text"], data["saved_message"]["message_id"]
+        )
 
     def test_post_message_customer_manual(self, client, sample_manual_session_payload):
         """POST /api/sessions/{id}/messages with sender='customer' saves message without simulation."""
@@ -327,7 +344,7 @@ class TestMessagesSend:
         assert response.json()["saved_message"]["message_text"] == unique_text
 
     def test_post_message_updates_agent_out(self, client, sample_session_payload):
-        """POST /api/sessions/{id}/messages returns updated agent_outputs."""
+        """POST /api/sessions/{id}/messages returns a new turn output and saves it."""
         res_create = client.post("/api/sessions", json=sample_session_payload)
         session_id = res_create.json()["session_id"]
 
@@ -336,9 +353,13 @@ class TestMessagesSend:
             json={"sender": "employee", "message_text": "Let me check the knowledge base."},
         )
         assert response.status_code in (200, 201)
-        outputs = response.json().get("agent_outputs")
-        assert outputs is not None
-        assert_valid_agent_outputs(outputs)
+        turn = response.json()["turn_output"]
+        assert_valid_turn_output(turn, expected_turn_number=2)
+        saved = get_turn_outputs(client, session_id)
+        assert [o["turn_number"] for o in saved] == [1, 2]
+        assert saved[1]["message_id"] == turn["message_id"]
+        # The evaluation belongs to the customer turn the employee answered.
+        assert_valid_reply_evaluation(saved[0]["reply_evaluation"], "Let me check the knowledge base.")
 
     def test_post_message_chronology(self, client, sample_session_payload):
         """Subsequent messages maintain chronological timestamp ordering."""
@@ -582,23 +603,18 @@ class TestKnowledgeDelete:
         doc_ids = [d["document_id"] for d in res_list.json()]
         assert doc_id not in doc_ids
 
-    def test_delete_document_storage_cleanup(self, client, sample_txt_file):
+    def test_delete_document_storage_cleanup(self, client, sample_txt_file, fake_db):
         """DELETE /api/knowledge/documents/{id} cleans up associated storage asset."""
         res_upload = client.post("/api/knowledge/upload", files={"file": sample_txt_file})
         doc_id = res_upload.json()["document_id"]
 
+        bucket = fake_db.buckets["knowledge-docs"]
+        assert [path for path in bucket if doc_id in path], "Upload did not store the file"
+
         res_del = client.delete(f"/api/knowledge/documents/{doc_id}")
         assert res_del.status_code == 200
 
-        # Attempt to clean up or verify store
-        try:
-            from app.supabase_client.client import get_mock_store
-            store = get_mock_store()
-            bucket = store.storage.get("knowledge-docs", {})
-            matching_keys = [k for k in bucket.keys() if doc_id in k]
-            assert len(matching_keys) == 0, f"Storage asset not removed: {matching_keys}"
-        except (ImportError, AttributeError, ModuleNotFoundError):
-            pass
+        assert not [path for path in bucket if doc_id in path], "Storage asset not removed"
 
     def test_delete_document_idempotency(self, client, sample_txt_file):
         """Deleting an already-deleted document ID returns HTTP 404 Not Found."""

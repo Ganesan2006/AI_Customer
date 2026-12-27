@@ -1,0 +1,79 @@
+{
+  "description": "Exact knowledge base text the expected answers rely on (whitespace normalised). ShopEase entries come from the sample PDF in this repository. GlideKey entries were captured from the deployed knowledge base in tests/evals/results/live_run.json. Load both documents into the knowledge base before a live run.",
+  "entries": {
+    "GLIDEKEY-2": {
+      "source": "GlideKey_K75_Wireless_Keyboard_Product_Knowledge_Base(1).docx",
+      "chunk_id": "GlideKey_K75_Wireless_Keyboard_Product_Knowledge_Base(1).docx_chunk_2",
+      "title": "GlideKey K75 user guide, chunk 2",
+      "text": "Backlit keys: three brightness levels for low-light typing. Rechargeable battery: no disposable batteries needed. Multi-OS support: layout switching for Windows and macOS shortcuts. 4. Setup and Pairing Instructions Charge the keyboard using the USB-C cable before first use. Slide the power switch to ON. For receiver use, plug the USB-C receiver into your computer (use the USB-A adapter if needed). The keyboard connects on channel 1 automatically. For Bluetooth, press and hold channel key 2 or 3 for 3 seconds until its light blinks quickly. On the device, open Bluetooth settings and select “GlideKey K75”. Press Fn + W for Windows layout or Fn + M for macOS layout. 5. Key Shortcuts Action Illustrative control Switch to device 1, 2, or 3 Press the channel key (1, 2, or 3)"
+    },
+    "GLIDEKEY-3": {
+      "source": "GlideKey_K75_Wireless_Keyboard_Product_Knowledge_Base(1).docx",
+      "chunk_id": "GlideKey_K75_Wireless_Keyboard_Product_Knowledge_Base(1).docx_chunk_3",
+      "title": "GlideKey K75 user guide, chunk 3",
+      "text": "5. Key Shortcuts Action Illustrative control Switch to device 1, 2, or 3 Press the channel key (1, 2, or 3) Enter Bluetooth pairing on a channel Press and hold channel key 2 or 3 for 3 seconds Change backlight brightness Press Fn + F5 to cycle levels Check battery level Press Fn + B; the indicator blinks green (above 30%) or red (below 30%) Swap Windows/macOS layout Press Fn + W (Windows) or Fn + M (macOS) 6. Charging and Battery Care Connect the keyboard to a USB power source using the supplied USB-C cable. The charging light turns off when charging is complete. You can type while the keyboard charges. Battery figures are estimates; actual runtime depends on backlight use, typing time, and battery age."
+    },
+    "GLIDEKEY-4": {
+      "source": "GlideKey_K75_Wireless_Keyboard_Product_Knowledge_Base(1).docx",
+      "chunk_id": "GlideKey_K75_Wireless_Keyboard_Product_Knowledge_Base(1).docx_chunk_4",
+      "title": "GlideKey K75 user guide, chunk 4",
+      "text": "Turn the power switch off when travelling or when the keyboard will not be used for a long time. The keyboard enters sleep mode after 10 minutes of inactivity; press any key to wake it. 7. Troubleshooting Keyboard does not respond: Check that the power switch is ON and the battery is charged. Press the correct channel key for the device you are using. Bluetooth device cannot find the keyboard: Press and hold channel key 2 or 3 for 3 seconds until the light blinks quickly. Remove any old GlideKey K75 pairing from the device and retry. Keys type the wrong characters: Check the keyboard layout and language settings on the device. Press Fn + W or Fn + M to match the operating system."
+    },
+    "GLIDEKEY-5": {
+      "source": "GlideKey_K75_Wireless_Keyboard_Product_Knowledge_Base(1).docx",
+      "chunk_id": "GlideKey_K75_Wireless_Keyboard_Product_Knowledge_Base(1).docx_chunk_5",
+      "title": "GlideKey K75 user guide, chunk 5",
+      "text": "Keys type the wrong characters: Check the keyboard layout and language settings on the device. Press Fn + W or Fn + M to match the operating system. Input lag or missed keystrokes: Move the receiver closer to the keyboard, for example by using a front USB port. Reduce wireless interference from routers or other receivers nearby. Backlight does not turn on: The backlight switches off automatically when battery is low. Charge the keyboard and press Fn + F5. 8. Cleaning and Safe Use Turn the keyboard off and wipe it with a soft cloth lightly dampened with water. Do not spray liquid directly onto the keyboard or immerse it. Use a soft brush or compressed air to remove crumbs from between keys. Keep the small USB receiver away from children; it may present a choking hazard."
+    },
+    "PAY-03": {
+      "source": "rag_service/sample_docs/Customer_Support_Knowledge_Base_50_QA.pdf",
+      "title": "I was charged twice for one order. What now?",
+      "text": "A second charge is usually a temporary authorization hold that drops off in 3-5 business days. If both charges are completed, contact support with your order number and we will refund the duplicate within 5-7 business days."
+    },
+    "PRD-02": {
+      "source": "rag_service/sample_docs/Customer_Support_Knowledge_Base_50_QA.pdf",
+      "title": "What warranty do your electronics carry?",
+      "text": "Electronics include a 12-month limited manufacturer warranty covering defects in materials and workmanship. It does not cover accidental damage, water damage, or unauthorized repairs."
+    },
+    "PRD-03": {
+      "source": "rag_service/sample_docs/Customer_Support_Knowledge_Base_50_QA.pdf",
+      "title": "How do I make a warranty claim?",
+      "text": "Go to Help > Warranty Claim, enter your order number, describe the defect, and upload photos or a short video. A support agent will respond within 2 business days with repair, replacement or refund options."
+    },
+    "RET-01": {
+      "source": "rag_service/sample_docs/Customer_Support_Knowledge_Base_50_QA.pdf",
+      "title": "What is your return policy?",
+      "text": "Most items can be returned within 30 days of delivery if unused and in original packaging. Final-sale items, gift cards, and personal care products are not returnable."
+    },
+    "RET-03": {
+      "source": "rag_service/sample_docs/Customer_Support_Knowledge_Base_50_QA.pdf",
+      "title": "How long does a refund take?",
+      "text": "Refunds are issued within 3-5 business days after we receive and inspect your return. It may take an additional 5-10 business days to appear on your statement depending on your bank."
+    },
+    "RET-06": {
+      "source": "rag_service/sample_docs/Customer_Support_Knowledge_Base_50_QA.pdf",
+      "title": "Can I return a product after 30 days?",
+      "text": "Standard returns are not accepted after 30 days. Defective items remain covered under warranty (see the Warranty section) and can be claimed within the warranty period."
+    },
+    "SEC-03": {
+      "source": "rag_service/sample_docs/Customer_Support_Knowledge_Base_50_QA.pdf",
+      "title": "I think my account has been hacked. What should I do?",
+      "text": "Immediately reset your password, enable 2FA, and review recent orders under My Orders. Contact support to report unauthorized activity so we can lock the account and reverse fraudulent charges."
+    },
+    "SHP-04": {
+      "source": "rag_service/sample_docs/Customer_Support_Knowledge_Base_50_QA.pdf",
+      "title": "My package arrived damaged. What should I do?",
+      "text": "Take photos of the package and the item, then report it within 7 days via Help > Report an Issue. We will send a free replacement or a full refund, with no need to return the damaged item."
+    },
+    "SUP-03": {
+      "source": "rag_service/sample_docs/Customer_Support_Knowledge_Base_50_QA.pdf",
+      "title": "How do I escalate an unresolved issue?",
+      "text": "Reply to your ticket with the word ESCALATE, or ask the agent to transfer you to a supervisor. Escalated cases are reviewed within 1 business day by a senior support specialist."
+    },
+    "SUP-05": {
+      "source": "rag_service/sample_docs/Customer_Support_Knowledge_Base_50_QA.pdf",
+      "title": "How can I give feedback or file a complaint?",
+      "text": "Use Help > Feedback in the app, or email feedback@shopease.example. Formal complaints receive an acknowledgement within 48 hours and a resolution within 10 business days."
+    }
+  }
+}

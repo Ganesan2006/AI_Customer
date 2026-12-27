@@ -1,5 +1,7 @@
 # Customer-support evaluation pipeline
 
+This page covers the Milestone 2 dataset. The Milestone 3 datasets are in [milestone3/](milestone3/README.md).
+
 The dataset includes three simulator scenarios, 36 sentiment/intent examples,
 and 34 retrieval questions. The live runner executes the configured three-session
 agent cycle: ten customer turns in each session, capturing the customer

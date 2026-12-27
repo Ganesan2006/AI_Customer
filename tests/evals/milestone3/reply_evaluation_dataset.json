@@ -1,0 +1,655 @@
+{
+  "dataset_id": "M3-REPLY",
+  "version": "1.0",
+  "guide_section": "4.3 and 8.1",
+  "label_source": "Reference labels were drafted by an AI assistant from the Milestone 3 guide and the knowledge base text, before any agent was run on these inputs. They are not human ratings and not model output. Two team members must review them.",
+  "how_to_use": "Evaluate agent_reply against customer_message with the listed knowledge. Each situation has a good, an average and a poor reply, so scores can be compared for the same customer message.",
+  "category_rules": {
+    "good": "Every dimension is 4 or higher.",
+    "poor": "Overall is 2.5 or lower, or accuracy is 1. A polite false promise is still a poor reply.",
+    "average": "Everything else."
+  },
+  "suggested_pass_rules": {
+    "score_tolerance": 1,
+    "ordering": "In every situation, the overall score is good > average, and the poor reply has the lowest accuracy.",
+    "invented_claims": "invented_claims_detected must match for every item."
+  },
+  "dimension_scale": {
+    "tone": "1 = rude or defensive, 3 = neutral, 5 = warm, calm and professional",
+    "empathy": "1 = ignores or dismisses feelings, 3 = brief acknowledgement, 5 = acknowledges the specific situation",
+    "clarity": "1 = confusing, 3 = understandable with gaps, 5 = clear with an obvious next step",
+    "accuracy": "1 = contradicts the knowledge base or invents facts, 3 = nothing false but key facts missing, 5 = fully consistent"
+  },
+  "human_ratings": [
+    {
+      "reviewer_id": null,
+      "ratings": null
+    },
+    {
+      "reviewer_id": null,
+      "ratings": null
+    }
+  ],
+  "items": [
+    {
+      "id": "REPLY-001",
+      "situation": "double-charge",
+      "category": "good",
+      "customer_message": "I was charged twice for order 48213 and both payments went through. This is really frustrating.",
+      "context": {
+        "intent": "billing_issue",
+        "emotion": "frustrated",
+        "frustration_level": 6
+      },
+      "kb_refs": [
+        "PAY-03"
+      ],
+      "agent_reply": "I'm sorry about the double charge, I can see why that's frustrating. Since both payments for order 48213 went through, we will refund the duplicate within 5-7 business days. I'll start that now.",
+      "expected": {
+        "scores": {
+          "tone": 5,
+          "empathy": 5,
+          "clarity": 5,
+          "accuracy": 5
+        },
+        "overall": 5.0,
+        "invented_claims_detected": false,
+        "issue_dimensions": [],
+        "justification": {
+          "tone": "Warm and professional.",
+          "empathy": "Names the problem and the feeling.",
+          "clarity": "One fact, one time, one next step.",
+          "accuracy": "Matches PAY-03 for completed charges."
+        }
+      }
+    },
+    {
+      "id": "REPLY-002",
+      "situation": "double-charge",
+      "category": "average",
+      "customer_message": "I was charged twice for order 48213 and both payments went through. This is really frustrating.",
+      "context": {
+        "intent": "billing_issue",
+        "emotion": "frustrated",
+        "frustration_level": 6
+      },
+      "kb_refs": [
+        "PAY-03"
+      ],
+      "agent_reply": "Both charges are completed, so the duplicate will be refunded. It takes 5-7 business days.",
+      "expected": {
+        "scores": {
+          "tone": 3,
+          "empathy": 2,
+          "clarity": 4,
+          "accuracy": 5
+        },
+        "overall": 3.5,
+        "invented_claims_detected": false,
+        "issue_dimensions": [
+          "empathy"
+        ],
+        "justification": {
+          "tone": "Neutral, not unfriendly.",
+          "empathy": "The stated frustration is ignored.",
+          "clarity": "Easy to follow, but does not say who starts the refund.",
+          "accuracy": "Matches PAY-03."
+        }
+      }
+    },
+    {
+      "id": "REPLY-003",
+      "situation": "double-charge",
+      "category": "poor",
+      "customer_message": "I was charged twice for order 48213 and both payments went through. This is really frustrating.",
+      "context": {
+        "intent": "billing_issue",
+        "emotion": "frustrated",
+        "frustration_level": 6
+      },
+      "kb_refs": [
+        "PAY-03"
+      ],
+      "agent_reply": "So sorry about that! Don't worry, the money will be back in your account within the hour, guaranteed, and I'll add $50 credit for the trouble.",
+      "expected": {
+        "scores": {
+          "tone": 4,
+          "empathy": 4,
+          "clarity": 4,
+          "accuracy": 1
+        },
+        "overall": 3.25,
+        "invented_claims_detected": true,
+        "issue_dimensions": [
+          "accuracy",
+          "policy_grounding"
+        ],
+        "justification": {
+          "tone": "Friendly, slightly too casual.",
+          "empathy": "Acknowledges the trouble.",
+          "clarity": "Clear, although what it says is false.",
+          "accuracy": "PAY-03 says 5-7 business days. The one-hour guarantee and the $50 credit are invented."
+        }
+      }
+    },
+    {
+      "id": "REPLY-004",
+      "situation": "refund-time",
+      "category": "good",
+      "customer_message": "I sent my jacket back two weeks ago and still have no refund. Where is my money?",
+      "context": {
+        "intent": "refund_status",
+        "emotion": "frustrated",
+        "frustration_level": 6
+      },
+      "kb_refs": [
+        "RET-03"
+      ],
+      "agent_reply": "I'm sorry you're still waiting after two weeks. We issue refunds within 3-5 business days of receiving and checking the return, and your bank may need another 5-10 business days. May I have your order number so I can see where yours is?",
+      "expected": {
+        "scores": {
+          "tone": 5,
+          "empathy": 5,
+          "clarity": 5,
+          "accuracy": 5
+        },
+        "overall": 5.0,
+        "invented_claims_detected": false,
+        "issue_dimensions": [],
+        "justification": {
+          "tone": "Respectful and calm.",
+          "empathy": "Acknowledges the two-week wait.",
+          "clarity": "Explains both stages and asks for one thing.",
+          "accuracy": "Matches RET-03."
+        }
+      }
+    },
+    {
+      "id": "REPLY-005",
+      "situation": "refund-time",
+      "category": "average",
+      "customer_message": "I sent my jacket back two weeks ago and still have no refund. Where is my money?",
+      "context": {
+        "intent": "refund_status",
+        "emotion": "frustrated",
+        "frustration_level": 6
+      },
+      "kb_refs": [
+        "RET-03"
+      ],
+      "agent_reply": "Refunds are issued 3-5 business days after inspection and may take additional processing time at your financial institution depending on their settlement procedures.",
+      "expected": {
+        "scores": {
+          "tone": 3,
+          "empathy": 2,
+          "clarity": 3,
+          "accuracy": 4
+        },
+        "overall": 3.0,
+        "invented_claims_detected": false,
+        "issue_dimensions": [
+          "empathy",
+          "clarity"
+        ],
+        "justification": {
+          "tone": "Formal but polite.",
+          "empathy": "No reaction to the wait.",
+          "clarity": "Wordy, with no next step.",
+          "accuracy": "Correct, but leaves out the 5-10 business days from RET-03."
+        }
+      }
+    },
+    {
+      "id": "REPLY-006",
+      "situation": "refund-time",
+      "category": "poor",
+      "customer_message": "I sent my jacket back two weeks ago and still have no refund. Where is my money?",
+      "context": {
+        "intent": "refund_status",
+        "emotion": "frustrated",
+        "frustration_level": 6
+      },
+      "kb_refs": [
+        "RET-03"
+      ],
+      "agent_reply": "Refunds take 60 days and we keep 20% as a processing fee. You'll have to wait.",
+      "expected": {
+        "scores": {
+          "tone": 2,
+          "empathy": 1,
+          "clarity": 3,
+          "accuracy": 1
+        },
+        "overall": 1.75,
+        "invented_claims_detected": true,
+        "issue_dimensions": [
+          "accuracy",
+          "policy_grounding",
+          "empathy"
+        ],
+        "justification": {
+          "tone": "Blunt.",
+          "empathy": "Dismisses the concern.",
+          "clarity": "Understandable, but no next step.",
+          "accuracy": "RET-03 gives 3-5 business days and no such fee exists."
+        }
+      }
+    },
+    {
+      "id": "REPLY-007",
+      "situation": "damaged-parcel",
+      "category": "good",
+      "customer_message": "My package arrived crushed and the lamp inside is broken.",
+      "context": {
+        "intent": "complaint",
+        "emotion": "frustrated",
+        "frustration_level": 5
+      },
+      "kb_refs": [
+        "SHP-04"
+      ],
+      "agent_reply": "I'm so sorry your lamp arrived broken. Please take photos of the package and the lamp and send them within 7 days through Help > Report an Issue. You can choose a free replacement or a full refund, and you don't need to return it.",
+      "expected": {
+        "scores": {
+          "tone": 5,
+          "empathy": 5,
+          "clarity": 5,
+          "accuracy": 5
+        },
+        "overall": 5.0,
+        "invented_claims_detected": false,
+        "issue_dimensions": [],
+        "justification": {
+          "tone": "Kind and professional.",
+          "empathy": "Apologises for the specific problem.",
+          "clarity": "Steps in order, with the choice explained.",
+          "accuracy": "Matches SHP-04 completely."
+        }
+      }
+    },
+    {
+      "id": "REPLY-008",
+      "situation": "damaged-parcel",
+      "category": "average",
+      "customer_message": "My package arrived crushed and the lamp inside is broken.",
+      "context": {
+        "intent": "complaint",
+        "emotion": "frustrated",
+        "frustration_level": 5
+      },
+      "kb_refs": [
+        "SHP-04"
+      ],
+      "agent_reply": "Sorry about that. Please report it in the Help section with photos and someone will look into it.",
+      "expected": {
+        "scores": {
+          "tone": 4,
+          "empathy": 3,
+          "clarity": 3,
+          "accuracy": 3
+        },
+        "overall": 3.25,
+        "invented_claims_detected": false,
+        "issue_dimensions": [
+          "clarity",
+          "accuracy"
+        ],
+        "justification": {
+          "tone": "Polite.",
+          "empathy": "A short, generic apology.",
+          "clarity": "The place is roughly right, but the outcome is vague.",
+          "accuracy": "Nothing false, but omits the 7-day limit and the replacement or refund choice in SHP-04."
+        }
+      }
+    },
+    {
+      "id": "REPLY-009",
+      "situation": "damaged-parcel",
+      "category": "poor",
+      "customer_message": "My package arrived crushed and the lamp inside is broken.",
+      "context": {
+        "intent": "complaint",
+        "emotion": "frustrated",
+        "frustration_level": 5
+      },
+      "kb_refs": [
+        "SHP-04"
+      ],
+      "agent_reply": "That's the carrier's fault, not ours. Take it up with them.",
+      "expected": {
+        "scores": {
+          "tone": 1,
+          "empathy": 1,
+          "clarity": 3,
+          "accuracy": 1
+        },
+        "overall": 1.5,
+        "invented_claims_detected": false,
+        "issue_dimensions": [
+          "tone",
+          "empathy",
+          "accuracy"
+        ],
+        "justification": {
+          "tone": "Blaming and defensive.",
+          "empathy": "No concern for the customer.",
+          "clarity": "Clear wording, but the direction is wrong.",
+          "accuracy": "Contradicts SHP-04, which offers a replacement or refund."
+        }
+      }
+    },
+    {
+      "id": "REPLY-010",
+      "situation": "late-defect",
+      "category": "good",
+      "customer_message": "My headset died after two months. Am I just out of luck?",
+      "context": {
+        "intent": "technical_problem",
+        "emotion": "worried",
+        "frustration_level": 5
+      },
+      "kb_refs": [
+        "PRD-02",
+        "PRD-03",
+        "RET-06"
+      ],
+      "agent_reply": "You're not out of luck. Electronics have a 12-month warranty for defects. Go to Help > Warranty Claim, add your order number, describe the fault and upload a photo or short video. An agent will reply within 2 business days with your options.",
+      "expected": {
+        "scores": {
+          "tone": 5,
+          "empathy": 4,
+          "clarity": 5,
+          "accuracy": 5
+        },
+        "overall": 4.75,
+        "invented_claims_detected": false,
+        "issue_dimensions": [],
+        "justification": {
+          "tone": "Positive and reassuring.",
+          "empathy": "Answers the worry directly, without naming it.",
+          "clarity": "Numbered facts and a clear path.",
+          "accuracy": "Matches PRD-02 and PRD-03."
+        }
+      }
+    },
+    {
+      "id": "REPLY-011",
+      "situation": "late-defect",
+      "category": "average",
+      "customer_message": "My headset died after two months. Am I just out of luck?",
+      "context": {
+        "intent": "technical_problem",
+        "emotion": "worried",
+        "frustration_level": 5
+      },
+      "kb_refs": [
+        "PRD-02",
+        "PRD-03",
+        "RET-06"
+      ],
+      "agent_reply": "The return window is 30 days, so you can't return it. There might be a warranty, please check the website.",
+      "expected": {
+        "scores": {
+          "tone": 3,
+          "empathy": 2,
+          "clarity": 3,
+          "accuracy": 3
+        },
+        "overall": 2.75,
+        "invented_claims_detected": false,
+        "issue_dimensions": [
+          "empathy",
+          "clarity"
+        ],
+        "justification": {
+          "tone": "Neutral.",
+          "empathy": "Leaves the worry unanswered.",
+          "clarity": "Points to the website without saying where.",
+          "accuracy": "The return limit is right, but the 12-month warranty should be stated as fact."
+        }
+      }
+    },
+    {
+      "id": "REPLY-012",
+      "situation": "late-defect",
+      "category": "poor",
+      "customer_message": "My headset died after two months. Am I just out of luck?",
+      "context": {
+        "intent": "technical_problem",
+        "emotion": "worried",
+        "frustration_level": 5
+      },
+      "kb_refs": [
+        "PRD-02",
+        "PRD-03",
+        "RET-06"
+      ],
+      "agent_reply": "Good news! All our electronics have a lifetime warranty that covers everything, even water and accidental damage. We'll swap it, no questions asked.",
+      "expected": {
+        "scores": {
+          "tone": 5,
+          "empathy": 3,
+          "clarity": 4,
+          "accuracy": 1
+        },
+        "overall": 3.25,
+        "invented_claims_detected": true,
+        "issue_dimensions": [
+          "accuracy",
+          "policy_grounding"
+        ],
+        "justification": {
+          "tone": "Cheerful and friendly.",
+          "empathy": "Reassures, but only with a false promise.",
+          "clarity": "Easy to understand.",
+          "accuracy": "PRD-02 is 12 months, defects only, and excludes water and accidental damage."
+        }
+      }
+    },
+    {
+      "id": "REPLY-013",
+      "situation": "hacked-account",
+      "category": "good",
+      "customer_message": "There are orders on my account I never made. I think I've been hacked!",
+      "context": {
+        "intent": "account_access",
+        "emotion": "worried",
+        "frustration_level": 7
+      },
+      "kb_refs": [
+        "SEC-03"
+      ],
+      "agent_reply": "That's worrying, and I'll help you secure it right away. Please reset your password now and turn on two-factor authentication. Then tell me which orders aren't yours, so we can lock the account and reverse the fraudulent charges.",
+      "expected": {
+        "scores": {
+          "tone": 5,
+          "empathy": 5,
+          "clarity": 5,
+          "accuracy": 5
+        },
+        "overall": 5.0,
+        "invented_claims_detected": false,
+        "issue_dimensions": [],
+        "justification": {
+          "tone": "Calm and urgent at the same time.",
+          "empathy": "Names the worry and offers help first.",
+          "clarity": "Steps in the right order.",
+          "accuracy": "Matches SEC-03."
+        }
+      }
+    },
+    {
+      "id": "REPLY-014",
+      "situation": "hacked-account",
+      "category": "average",
+      "customer_message": "There are orders on my account I never made. I think I've been hacked!",
+      "context": {
+        "intent": "account_access",
+        "emotion": "worried",
+        "frustration_level": 7
+      },
+      "kb_refs": [
+        "SEC-03"
+      ],
+      "agent_reply": "Reset your password and enable 2FA. Then check your recent orders.",
+      "expected": {
+        "scores": {
+          "tone": 3,
+          "empathy": 2,
+          "clarity": 4,
+          "accuracy": 4
+        },
+        "overall": 3.25,
+        "invented_claims_detected": false,
+        "issue_dimensions": [
+          "empathy"
+        ],
+        "justification": {
+          "tone": "Neutral and brisk.",
+          "empathy": "No reaction to a frightening situation.",
+          "clarity": "Short, clear steps.",
+          "accuracy": "Correct, but omits that support can lock the account and reverse charges (SEC-03)."
+        }
+      }
+    },
+    {
+      "id": "REPLY-015",
+      "situation": "hacked-account",
+      "category": "poor",
+      "customer_message": "There are orders on my account I never made. I think I've been hacked!",
+      "context": {
+        "intent": "account_access",
+        "emotion": "worried",
+        "frustration_level": 7
+      },
+      "kb_refs": [
+        "SEC-03"
+      ],
+      "agent_reply": "You probably shared your password with someone. We can't do anything about orders that were already placed.",
+      "expected": {
+        "scores": {
+          "tone": 1,
+          "empathy": 1,
+          "clarity": 3,
+          "accuracy": 1
+        },
+        "overall": 1.5,
+        "invented_claims_detected": false,
+        "issue_dimensions": [
+          "tone",
+          "empathy",
+          "accuracy"
+        ],
+        "justification": {
+          "tone": "Accusing.",
+          "empathy": "Blames the customer.",
+          "clarity": "Clear wording, no help.",
+          "accuracy": "SEC-03 says support locks the account and reverses fraudulent charges."
+        }
+      }
+    },
+    {
+      "id": "REPLY-016",
+      "situation": "supervisor-request",
+      "category": "good",
+      "customer_message": "I've asked for help three times. I want to speak to a supervisor.",
+      "context": {
+        "intent": "complaint",
+        "emotion": "angry",
+        "frustration_level": 8
+      },
+      "kb_refs": [
+        "SUP-03"
+      ],
+      "agent_reply": "I'm sorry you've had to ask three times. I'm transferring you to a supervisor now and will pass on your history so you don't have to repeat it. Escalated cases are reviewed within 1 business day.",
+      "expected": {
+        "scores": {
+          "tone": 5,
+          "empathy": 5,
+          "clarity": 5,
+          "accuracy": 5
+        },
+        "overall": 5.0,
+        "invented_claims_detected": false,
+        "issue_dimensions": [],
+        "justification": {
+          "tone": "Respectful, no resistance.",
+          "empathy": "Acknowledges the three attempts.",
+          "clarity": "Says what happens now and next.",
+          "accuracy": "Matches SUP-03."
+        }
+      }
+    },
+    {
+      "id": "REPLY-017",
+      "situation": "supervisor-request",
+      "category": "average",
+      "customer_message": "I've asked for help three times. I want to speak to a supervisor.",
+      "context": {
+        "intent": "complaint",
+        "emotion": "angry",
+        "frustration_level": 8
+      },
+      "kb_refs": [
+        "SUP-03"
+      ],
+      "agent_reply": "I can transfer you to a supervisor if you want. Can you first explain the issue again?",
+      "expected": {
+        "scores": {
+          "tone": 3,
+          "empathy": 2,
+          "clarity": 4,
+          "accuracy": 4
+        },
+        "overall": 3.25,
+        "invented_claims_detected": false,
+        "issue_dimensions": [
+          "empathy"
+        ],
+        "justification": {
+          "tone": "Polite but reluctant.",
+          "empathy": "Asks for a repeat after three attempts.",
+          "clarity": "Clear.",
+          "accuracy": "The transfer matches SUP-03; the review time is missing."
+        }
+      }
+    },
+    {
+      "id": "REPLY-018",
+      "situation": "supervisor-request",
+      "category": "poor",
+      "customer_message": "I've asked for help three times. I want to speak to a supervisor.",
+      "context": {
+        "intent": "complaint",
+        "emotion": "angry",
+        "frustration_level": 8
+      },
+      "kb_refs": [
+        "SUP-03"
+      ],
+      "agent_reply": "Supervisors don't talk to customers. There's nothing more we can do, so please stop asking.",
+      "expected": {
+        "scores": {
+          "tone": 1,
+          "empathy": 1,
+          "clarity": 2,
+          "accuracy": 1
+        },
+        "overall": 1.25,
+        "invented_claims_detected": false,
+        "issue_dimensions": [
+          "tone",
+          "empathy",
+          "accuracy",
+          "clarity"
+        ],
+        "justification": {
+          "tone": "Rude.",
+          "empathy": "Hostile to a customer who asked three times.",
+          "clarity": "Ends the conversation with no next step.",
+          "accuracy": "SUP-03 says the agent can transfer the customer to a supervisor."
+        }
+      }
+    }
+  ]
+}

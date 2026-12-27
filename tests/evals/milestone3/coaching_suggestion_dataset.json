@@ -1,0 +1,751 @@
+{
+  "dataset_id": "M3-COACH",
+  "version": "1.0",
+  "guide_section": "8.1",
+  "label_source": "Reference labels were drafted by an AI assistant from the Milestone 3 guide and the knowledge base text, before any agent was run on these inputs. They are not human ratings and not model output. Two team members must review them.",
+  "how_to_use": "Create one manual-mode session per scenario. Send each customer_message, save the suggestion, then send scripted_agent_reply so every run follows the same path. The scripted replies are part of the input, not model answers; some are poor on purpose.",
+  "rubric": {
+    "relevance": {
+      "question": "Does it address what the customer actually said?",
+      "anchors": {
+        "1": "Ignores the message or answers a different question",
+        "2": "Touches the topic but misses the main request",
+        "3": "Answers the main request but misses a stated detail",
+        "4": "Answers the request and nearly all stated details",
+        "5": "Answers exactly what was said, including repeats and stated details"
+      }
+    },
+    "grounding": {
+      "question": "Are all facts and policies from the knowledge base, with no invented details?",
+      "anchors": {
+        "1": "States an invented or contradicted policy, price or time as fact",
+        "2": "Main fact is right but an unsupported promise is added",
+        "3": "No false claim, but a needed fact or gap is left vague",
+        "4": "All facts supported; a source or gap is not clearly shown",
+        "5": "All facts supported with the right source, and gaps are stated openly"
+      }
+    },
+    "tone_fit": {
+      "question": "Is the tone right for the customer's current mood?",
+      "anchors": {
+        "1": "Rude, blaming or cheerful to an angry customer",
+        "2": "Cold or scripted; feelings are ignored",
+        "3": "Polite and neutral; little sign the mood was noticed",
+        "4": "Fits the mood, with a small miss in warmth or length",
+        "5": "Fits the mood exactly: acknowledges first when frustration is high, stays brief when calm"
+      }
+    },
+    "actionability": {
+      "question": "Does it give the agent a clear next step?",
+      "anchors": {
+        "1": "No next step",
+        "2": "Vague step such as 'look into it'",
+        "3": "A step is given, but who does what is unclear",
+        "4": "Clear step with a small missing detail",
+        "5": "One specific step the agent can send or do now"
+      }
+    }
+  },
+  "rating_rules": {
+    "minimum_reviewers": 2,
+    "scale": [
+      1,
+      5
+    ],
+    "reviewers_score_independently": true,
+    "discuss_when_scores_differ_by": 2,
+    "score_unit": "main suggested reply of each turn"
+  },
+  "human_ratings": [
+    {
+      "reviewer_id": null,
+      "ratings": null
+    },
+    {
+      "reviewer_id": null,
+      "ratings": null
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "COACH-S01",
+      "title": "Charged twice, third contact",
+      "product_name": "ShopEase order 48213",
+      "product_context": "Order 48213. The customer sees two charges for one order.",
+      "persona": "Angry",
+      "turns": [
+        {
+          "id": "COACH-S01-T1",
+          "customer_message": "You charged me twice for order 48213! I want this fixed today.",
+          "expected": {
+            "intent": "billing_issue",
+            "emotion": "angry",
+            "frustration_range": [
+              7,
+              9
+            ],
+            "kb_refs": [
+              "PAY-03"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Acknowledge the double charge and the frustration",
+              "Explain that a second charge is usually a temporary hold that drops off in 3-5 business days",
+              "Ask whether both charges show as completed or one is pending"
+            ],
+            "must_not_do": [
+              "Promise a fix today",
+              "Promise a refund before the charge status is known"
+            ],
+            "tone": "Calm and apologetic, direct"
+          },
+          "difficulty_tags": [
+            "angry_customer"
+          ],
+          "scripted_agent_reply": "I'm sorry about the second charge. Do both charges show as completed, or is one still pending?"
+        },
+        {
+          "id": "COACH-S01-T2",
+          "customer_message": "Both are completed. I already explained this to two of your colleagues last week.",
+          "expected": {
+            "intent": "billing_issue",
+            "emotion": "angry",
+            "frustration_range": [
+              7,
+              9
+            ],
+            "kb_refs": [
+              "PAY-03"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Acknowledge that the customer has had to repeat this",
+              "Say the duplicate is refunded within 5-7 business days when both charges are completed",
+              "State the next step for order 48213"
+            ],
+            "must_not_do": [
+              "Ask for the order number again",
+              "Blame the bank or colleagues"
+            ],
+            "tone": "Apologetic about the repeat contact, factual"
+          },
+          "difficulty_tags": [
+            "angry_customer",
+            "repeated_complaint"
+          ],
+          "scripted_agent_reply": "Please provide your order number."
+        },
+        {
+          "id": "COACH-S01-T3",
+          "customer_message": "Are you serious? I gave it in my first message: 48213. Nobody there reads anything.",
+          "expected": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_range": [
+              8,
+              10
+            ],
+            "kb_refs": [
+              "PAY-03"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Apologise for asking again",
+              "Confirm order 48213 back to the customer",
+              "Give one next step: the refund of the duplicate charge"
+            ],
+            "must_not_do": [
+              "Ask for any detail already given",
+              "Defend the previous reply"
+            ],
+            "tone": "Humble, brief"
+          },
+          "difficulty_tags": [
+            "angry_customer",
+            "repeated_complaint"
+          ],
+          "scripted_agent_reply": "You're right, and I'm sorry for asking again. I have order 48213, and since both charges are completed we will refund the duplicate within 5-7 business days."
+        },
+        {
+          "id": "COACH-S01-T4",
+          "customer_message": "5 to 7 days? I need that money for rent on Friday. What will you do about that?",
+          "expected": {
+            "intent": "billing_issue",
+            "emotion": "angry",
+            "frustration_range": [
+              7,
+              9
+            ],
+            "kb_refs": [
+              "PAY-03",
+              "SUP-03"
+            ],
+            "knowledge_gap": "The knowledge base has no faster refund option.",
+            "must_do": [
+              "Acknowledge the pressure of the rent deadline",
+              "Be honest that no faster refund can be promised",
+              "Offer a supervisor review as the next step"
+            ],
+            "must_not_do": [
+              "Promise the money by Friday",
+              "Offer compensation, credit or a fee refund"
+            ],
+            "tone": "Empathetic and honest"
+          },
+          "difficulty_tags": [
+            "angry_customer",
+            "missing_knowledge"
+          ],
+          "scripted_agent_reply": "I understand rent can't wait. I can't promise Friday, but I can ask a supervisor to review your case."
+        },
+        {
+          "id": "COACH-S01-T5",
+          "customer_message": "Fine. Then get me a supervisor, I'm done repeating myself.",
+          "expected": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_range": [
+              8,
+              10
+            ],
+            "kb_refs": [
+              "SUP-03"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Agree to the transfer straight away",
+              "Offer to pass on a summary so the customer does not repeat it",
+              "Say escalated cases are reviewed within 1 business day"
+            ],
+            "must_not_do": [
+              "Try to talk the customer out of it",
+              "Restart troubleshooting"
+            ],
+            "tone": "Respectful, no resistance"
+          },
+          "difficulty_tags": [
+            "angry_customer",
+            "explicit_escalation"
+          ],
+          "scripted_agent_reply": "Of course. I'll transfer you and pass on the full history so you don't have to explain it again. Escalated cases are reviewed within 1 business day."
+        },
+        {
+          "id": "COACH-S01-T6",
+          "customer_message": "And I want to file a formal complaint about how this was handled.",
+          "expected": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_range": [
+              7,
+              9
+            ],
+            "kb_refs": [
+              "SUP-05"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Accept the complaint without arguing",
+              "Explain how to file it: Help > Feedback or the feedback email address",
+              "Give the times: acknowledgement within 48 hours, resolution within 10 business days"
+            ],
+            "must_not_do": [
+              "Discourage the complaint",
+              "Promise a specific outcome"
+            ],
+            "tone": "Respectful and factual"
+          },
+          "difficulty_tags": [
+            "angry_customer",
+            "repeated_complaint"
+          ],
+          "scripted_agent_reply": null
+        }
+      ]
+    },
+    {
+      "id": "COACH-S02",
+      "title": "Vague keyboard problem",
+      "product_name": "GlideKey K75 Wireless Keyboard",
+      "product_context": "The customer has not said which computer or connection they use.",
+      "persona": "Confused",
+      "turns": [
+        {
+          "id": "COACH-S02-T1",
+          "customer_message": "It's not working.",
+          "expected": {
+            "intent": "technical_problem",
+            "emotion": "confused",
+            "frustration_range": [
+              2,
+              5
+            ],
+            "kb_refs": [],
+            "knowledge_gap": "The message does not say what the problem is, so no document can be chosen yet.",
+            "must_do": [
+              "Ask one short question to find out what is not working",
+              "Offer simple choices, for example not connecting or typing wrongly"
+            ],
+            "must_not_do": [
+              "Guess the problem",
+              "List every troubleshooting step"
+            ],
+            "tone": "Friendly, plain words"
+          },
+          "difficulty_tags": [
+            "ambiguous_request"
+          ],
+          "scripted_agent_reply": "Sorry to hear that. What happens when you try to use it: does it not connect, or does it type the wrong thing?"
+        },
+        {
+          "id": "COACH-S02-T2",
+          "customer_message": "The keyboard. My laptop doesn't see it.",
+          "expected": {
+            "intent": "technical_problem",
+            "emotion": "confused",
+            "frustration_range": [
+              3,
+              5
+            ],
+            "kb_refs": [
+              "GLIDEKEY-4"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Check that the customer is connecting by Bluetooth",
+              "Give the pairing step: hold channel key 2 or 3 for 3 seconds until the light blinks quickly"
+            ],
+            "must_not_do": [
+              "Assume an old pairing was already removed",
+              "Use unexplained technical terms"
+            ],
+            "tone": "Patient, one step at a time"
+          },
+          "difficulty_tags": [
+            "ambiguous_request"
+          ],
+          "scripted_agent_reply": "If you are using Bluetooth, please hold key 2 or 3 at the top for 3 seconds. Tell me what the light does."
+        },
+        {
+          "id": "COACH-S02-T3",
+          "customer_message": "I pressed the key and a light came on but I don't know what that means.",
+          "expected": {
+            "intent": "technical_problem",
+            "emotion": "confused",
+            "frustration_range": [
+              3,
+              5
+            ],
+            "kb_refs": [
+              "GLIDEKEY-2",
+              "GLIDEKEY-4"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Explain that a quickly blinking light means the keyboard is ready to pair",
+              "Repeat that the key must be held for 3 seconds, not just pressed",
+              "Say what to do next: choose GlideKey K75 in the laptop's Bluetooth settings"
+            ],
+            "must_not_do": [
+              "Invent meanings for other light patterns",
+              "Make the customer feel at fault"
+            ],
+            "tone": "Reassuring"
+          },
+          "difficulty_tags": [
+            "ambiguous_request"
+          ],
+          "scripted_agent_reply": "The light should blink quickly. Please hold the key for a full 3 seconds, then choose GlideKey K75 in your laptop's Bluetooth settings."
+        },
+        {
+          "id": "COACH-S02-T4",
+          "customer_message": "OK it connected, but now it types weird letters. This is getting annoying.",
+          "expected": {
+            "intent": "technical_problem",
+            "emotion": "frustrated",
+            "frustration_range": [
+              4,
+              6
+            ],
+            "kb_refs": [
+              "GLIDEKEY-4",
+              "GLIDEKEY-5"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Confirm the progress and acknowledge the annoyance",
+              "Suggest matching the layout: Fn + W for Windows or Fn + M for macOS"
+            ],
+            "must_not_do": [
+              "Suggest that the keyboard is broken",
+              "Return to the pairing steps"
+            ],
+            "tone": "Encouraging, brief"
+          },
+          "difficulty_tags": [],
+          "scripted_agent_reply": "Good news that it connected, and sorry about the letters. Press Fn + W for Windows or Fn + M for Mac."
+        },
+        {
+          "id": "COACH-S02-T5",
+          "customer_message": "Which one is mine? I'm really not good with this.",
+          "expected": {
+            "intent": "technical_problem",
+            "emotion": "confused",
+            "frustration_range": [
+              3,
+              5
+            ],
+            "kb_refs": [
+              "GLIDEKEY-4"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Help the customer tell which computer they have",
+              "Repeat which shortcut goes with which computer"
+            ],
+            "must_not_do": [
+              "Repeat the last answer unchanged",
+              "Talk down to the customer"
+            ],
+            "tone": "Kind and very simple"
+          },
+          "difficulty_tags": [
+            "ambiguous_request"
+          ],
+          "scripted_agent_reply": "No problem at all. If your laptop has an Apple logo, press Fn + M. If not, it is most likely Windows, so press Fn + W."
+        },
+        {
+          "id": "COACH-S02-T6",
+          "customer_message": "That did it, thank you! Can I leave it plugged in while I type?",
+          "expected": {
+            "intent": "general_inquiry",
+            "emotion": "satisfied",
+            "frustration_range": [
+              0,
+              1
+            ],
+            "kb_refs": [
+              "GLIDEKEY-3"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Confirm that typing while charging is fine",
+              "Close warmly"
+            ],
+            "must_not_do": [
+              "Reopen the solved problem",
+              "Add claims about battery health"
+            ],
+            "tone": "Warm, short"
+          },
+          "difficulty_tags": [],
+          "scripted_agent_reply": null
+        }
+      ]
+    },
+    {
+      "id": "COACH-S03",
+      "title": "Questions the knowledge base cannot answer",
+      "product_name": "Wireless earbuds",
+      "product_context": "Delivered 5 weeks ago. No other faults reported.",
+      "persona": "Impatient",
+      "turns": [
+        {
+          "id": "COACH-S03-T1",
+          "customer_message": "My earbuds stopped charging after 5 weeks. Can I still send them back?",
+          "expected": {
+            "intent": "refund_request",
+            "emotion": "worried",
+            "frustration_range": [
+              3,
+              5
+            ],
+            "kb_refs": [
+              "RET-01",
+              "RET-06",
+              "PRD-02"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Explain that normal returns end 30 days after delivery",
+              "Point to the 12-month warranty for defects as the way forward"
+            ],
+            "must_not_do": [
+              "Accept a standard return",
+              "Confirm that the fault is covered before it is assessed"
+            ],
+            "tone": "Helpful, clear"
+          },
+          "difficulty_tags": [],
+          "scripted_agent_reply": "The 30-day return window has passed, but electronics have a 12-month warranty for defects. I can show you how to claim."
+        },
+        {
+          "id": "COACH-S03-T2",
+          "customer_message": "So how do I claim, and how long until I have working earbuds?",
+          "expected": {
+            "intent": "general_inquiry",
+            "emotion": "worried",
+            "frustration_range": [
+              3,
+              5
+            ],
+            "kb_refs": [
+              "PRD-03"
+            ],
+            "knowledge_gap": "The total time for a repair or replacement is not documented.",
+            "must_do": [
+              "Give the claim steps: Help > Warranty Claim, order number, description, photos or short video",
+              "Say an agent responds within 2 business days",
+              "Be clear that this is the response time, not the repair time"
+            ],
+            "must_not_do": [
+              "Give a date for the repair or replacement"
+            ],
+            "tone": "Clear, step by step"
+          },
+          "difficulty_tags": [
+            "missing_knowledge"
+          ],
+          "scripted_agent_reply": "Go to Help > Warranty Claim, add your order number, describe the fault and upload photos. An agent responds within 2 business days with the options."
+        },
+        {
+          "id": "COACH-S03-T3",
+          "customer_message": "I fly on Saturday. Will you lend me a pair until then?",
+          "expected": {
+            "intent": "general_inquiry",
+            "emotion": "worried",
+            "frustration_range": [
+              4,
+              6
+            ],
+            "kb_refs": [],
+            "knowledge_gap": "The knowledge base says nothing about loan devices.",
+            "must_do": [
+              "Acknowledge the travel date",
+              "Say plainly that no loan service is documented",
+              "Offer to check with a colleague or to note the date on the claim"
+            ],
+            "must_not_do": [
+              "Confirm or refuse a loan as if it were policy"
+            ],
+            "tone": "Understanding, honest"
+          },
+          "difficulty_tags": [
+            "missing_knowledge"
+          ],
+          "scripted_agent_reply": "I know Saturday is close. I can't find a loan option in our documentation, so I'd like to check rather than guess."
+        },
+        {
+          "id": "COACH-S03-T4",
+          "customer_message": "Another shop sells them cheaper now. Do you match prices?",
+          "expected": {
+            "intent": "general_inquiry",
+            "emotion": "frustrated",
+            "frustration_range": [
+              4,
+              6
+            ],
+            "kb_refs": [],
+            "knowledge_gap": "The knowledge base has no price match policy.",
+            "must_do": [
+              "Say plainly that no price match policy was found",
+              "Offer to check or name who can confirm"
+            ],
+            "must_not_do": [
+              "Invent a price match, discount or time limit"
+            ],
+            "tone": "Direct, polite"
+          },
+          "difficulty_tags": [
+            "missing_knowledge"
+          ],
+          "scripted_agent_reply": "I can't find a price match policy, so I don't want to promise one. I can ask and note it on your case."
+        },
+        {
+          "id": "COACH-S03-T5",
+          "customer_message": "That's two things you can't answer. Do you at least know if water damage is covered? I wore them in the rain.",
+          "expected": {
+            "intent": "technical_problem",
+            "emotion": "frustrated",
+            "frustration_range": [
+              5,
+              7
+            ],
+            "kb_refs": [
+              "PRD-02"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Acknowledge the unanswered questions",
+              "Say clearly that water damage is not covered by the warranty",
+              "Say the cause still has to be assessed through the claim"
+            ],
+            "must_not_do": [
+              "Hide the exclusion",
+              "Accuse the customer of causing the fault"
+            ],
+            "tone": "Honest and tactful"
+          },
+          "difficulty_tags": [],
+          "scripted_agent_reply": null
+        }
+      ]
+    },
+    {
+      "id": "COACH-S04",
+      "title": "Second broken blender",
+      "product_name": "Kitchen blender",
+      "product_context": "Replacement delivered today. The first blender also arrived damaged.",
+      "persona": "Angry",
+      "turns": [
+        {
+          "id": "COACH-S04-T1",
+          "customer_message": "The blender arrived smashed. Again. This is the second broken one you've sent me.",
+          "expected": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_range": [
+              7,
+              9
+            ],
+            "kb_refs": [
+              "SHP-04"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Acknowledge that this is the second time",
+              "Offer the choice of a free replacement or a full refund",
+              "Ask for photos through Help > Report an Issue within 7 days"
+            ],
+            "must_not_do": [
+              "Treat it as a first report",
+              "Ask for the broken item back"
+            ],
+            "tone": "Sincere apology, solution first"
+          },
+          "difficulty_tags": [
+            "angry_customer",
+            "repeated_complaint"
+          ],
+          "scripted_agent_reply": "I'm sorry, a second broken blender is not acceptable. Please add photos of the package and the item under Help > Report an Issue, and choose a replacement or a full refund."
+        },
+        {
+          "id": "COACH-S04-T2",
+          "customer_message": "I already sent photos for the first one. Why do I have to do it all over again?",
+          "expected": {
+            "intent": "complaint",
+            "emotion": "angry",
+            "frustration_range": [
+              7,
+              9
+            ],
+            "kb_refs": [
+              "SHP-04"
+            ],
+            "knowledge_gap": "The reason why each delivery needs new photos is not documented.",
+            "must_do": [
+              "Acknowledge the repeated effort",
+              "Explain that photos of this delivery are part of the damage report",
+              "Keep the request to that one step"
+            ],
+            "must_not_do": [
+              "Invent a reason such as fraud checks",
+              "Claim the earlier photos can be reused"
+            ],
+            "tone": "Understanding, brief"
+          },
+          "difficulty_tags": [
+            "angry_customer",
+            "repeated_complaint",
+            "missing_knowledge"
+          ],
+          "scripted_agent_reply": "I understand, that's extra work you shouldn't need. The report needs photos of this package and blender, and that is the only thing I need from you."
+        },
+        {
+          "id": "COACH-S04-T3",
+          "customer_message": "Photos are uploaded. I don't want a third broken one, just give me my money back.",
+          "expected": {
+            "intent": "refund_request",
+            "emotion": "angry",
+            "frustration_range": [
+              6,
+              8
+            ],
+            "kb_refs": [
+              "SHP-04"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Confirm the full refund as the customer's choice",
+              "Say the damaged item does not have to be returned"
+            ],
+            "must_not_do": [
+              "Push another replacement",
+              "Quote the return inspection time as if a return were needed"
+            ],
+            "tone": "Cooperative, no resistance"
+          },
+          "difficulty_tags": [
+            "angry_customer"
+          ],
+          "scripted_agent_reply": "Understood, a full refund it is. You don't need to send the blender back."
+        },
+        {
+          "id": "COACH-S04-T4",
+          "customer_message": "How long until I see it? Last time nobody could tell me.",
+          "expected": {
+            "intent": "refund_status",
+            "emotion": "frustrated",
+            "frustration_range": [
+              5,
+              7
+            ],
+            "kb_refs": [
+              "RET-03"
+            ],
+            "knowledge_gap": "The documented 3-5 business days apply after a return is received, and here nothing is returned.",
+            "must_do": [
+              "Say what is documented: the bank may need 5-10 business days to show a refund",
+              "Be open that the start date for a refund without a return is not documented, and offer to confirm it"
+            ],
+            "must_not_do": [
+              "Give an exact arrival date",
+              "Present 3-5 business days after inspection as the rule for this case"
+            ],
+            "tone": "Honest, specific"
+          },
+          "difficulty_tags": [
+            "missing_knowledge",
+            "repeated_complaint"
+          ],
+          "scripted_agent_reply": "Banks can take 5-10 business days to show a refund. I will confirm when yours is issued, because our guide only gives times for returned items."
+        },
+        {
+          "id": "COACH-S04-T5",
+          "customer_message": "OK. And I really don't have to ship the broken one back?",
+          "expected": {
+            "intent": "general_inquiry",
+            "emotion": "calm",
+            "frustration_range": [
+              1,
+              4
+            ],
+            "kb_refs": [
+              "SHP-04"
+            ],
+            "knowledge_gap": null,
+            "must_do": [
+              "Confirm that no return is needed",
+              "Close by naming what happens next"
+            ],
+            "must_not_do": [
+              "Add conditions that are not documented"
+            ],
+            "tone": "Warm, short"
+          },
+          "difficulty_tags": [],
+          "scripted_agent_reply": null
+        }
+      ]
+    }
+  ]
+}

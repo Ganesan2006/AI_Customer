@@ -11,10 +11,11 @@ import pytest
 from tests.e2e.helpers import (
     assert_valid_session,
     assert_valid_message,
-    assert_valid_agent_outputs,
     assert_valid_coaching_report,
     assert_valid_knowledge_document,
+    assert_valid_turn_output,
     create_test_session,
+    get_turn_outputs,
     send_test_message,
     upload_test_document,
 )
@@ -56,9 +57,11 @@ class TestScenarioAAudioHardware:
         res_detail = client.get(f"/api/sessions/{sid}")
         assert res_detail.status_code == 200
         detail = res_detail.json()
-        assert "agent_outputs" in detail and detail["agent_outputs"] is not None
-        pi = detail["agent_outputs"]["product_information"]
-        assert "AeroSound" in pi["product_name"]
+        assert "AeroSound" in detail["product_name"]
+        assert detail["product_context"] == "Purchased 2 months ago, firmware v2.1 installed yesterday."
+        opening = get_turn_outputs(client, sid)[0]
+        assert_valid_turn_output(opening, expected_message_id=msgs[0]["message_id"], expected_turn_number=1)
+        assert "AeroSound" in opening["knowledge_recommendation"]["query_used"]
 
     def test_scenario_a_multiturn_troubleshooting_conversation(self, client):
         """Step 2: Multi-turn dialogue: empathy + reset instructions -> replacement escalation."""
@@ -81,7 +84,7 @@ class TestScenarioAAudioHardware:
         )
         assert turn1_res["simulated_customer_reply"] is not None
         assert turn1_res["simulated_customer_reply"]["sender"] == "customer"
-        assert_valid_agent_outputs(turn1_res["agent_outputs"])
+        assert_valid_turn_output(turn1_res["turn_output"], expected_turn_number=2)
 
         # Turn 2: Employee offers express warranty replacement
         turn2_res = send_test_message(
@@ -286,7 +289,7 @@ class TestScenarioCSaaSEnterpriseCRM:
         )
         assert turn1["simulated_customer_reply"] is not None
         assert turn1["simulated_customer_reply"]["sender"] == "customer"
-        assert_valid_agent_outputs(turn1["agent_outputs"])
+        assert_valid_turn_output(turn1["turn_output"], expected_turn_number=2)
 
         # Employee Turn 2: Address the 25-seat expansion invoice
         turn2 = send_test_message(

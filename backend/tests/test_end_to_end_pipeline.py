@@ -388,7 +388,8 @@ async def test_partial_agent_failures_and_timeout_degrade_gracefully():
         fail_knowledge=True,
         hang_coaching=True,
         fail_eval=True,
-        agent_timeout=0.05,
+        # Below the 0.5 s hang, but well above a garbage collection pause (about 60 ms), which made this flaky.
+        agent_timeout=0.25,
     )
     backend_app.dependency_overrides[get_session_service] = lambda: session_service
     backend_app.dependency_overrides[get_message_service] = lambda: message_service

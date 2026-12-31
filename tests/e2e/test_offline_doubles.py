@@ -13,10 +13,11 @@ from tests.e2e.mocks.fake_supabase import SCHEMA, FakePostgrestError
 
 
 def test_network_is_blocked():
+    # Use a reserved external test IP; localhost is allowed for TestClient.
     with pytest.raises(RuntimeError, match="offline e2e tests"):
-        socket.create_connection(("127.0.0.1", 9), timeout=1)
+        socket.create_connection(("203.0.113.1", 9), timeout=1)
     with socket.socket() as sock, pytest.raises(RuntimeError, match="must not open network"):
-        sock.connect(("127.0.0.1", 9))
+        sock.connect(("203.0.113.1", 9))
 
 
 def test_every_agent_prompt_reaches_the_offline_model(client, fake_llm):

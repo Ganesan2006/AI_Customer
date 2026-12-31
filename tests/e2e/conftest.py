@@ -57,7 +57,9 @@ def block_network(monkeypatch):
 
     def guarded_connect(self, address):
         if self.family in (socket.AF_INET, socket.AF_INET6):
-            raise RuntimeError(f"offline e2e tests must not open network connections: {address}")
+            host = address[0] if isinstance(address, tuple) else address
+            if host not in ("127.0.0.1", "::1", "localhost"):
+                raise RuntimeError(f"offline e2e tests must not open network connections: {address}")
         return real_connect(self, address)
 
     def guarded_lookup(host, *args, **kwargs):

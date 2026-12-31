@@ -274,16 +274,38 @@ class SessionService:
         session = self.session_repo.get_session(session_id)
         if not session:
             raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
-        if session.get("status") == "completed":
-            return SessionResponse(**session)
-        if session.get("status") != "active":
+
+        if session.get("status") == "active":
+            updated = self.session_repo.update_session(
+                session_id, {"status": "completed"}
+            )
+            if not updated:
+                raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
+        elif session.get("status") == "completed":
+            updated = session
+        else:
             raise HTTPException(status_code=409, detail="Only active sessions can be ended")
 
-        updated = self.session_repo.update_session(session_id, {"status": "completed"})
-        if not updated:
-            raise HTTPException(status_code=404, detail=f"Session '{session_id}' not found")
-        # Preserve transcript messages and agent_turn_outputs so completed sessions
-        # can still be reviewed in Session History, exported, or used to generate reports.
+        # Task A: generate the post-interaction report for every interaction mode.
+        # Report failure must not prevent the session from being completed.
+        try:
+            try:
+                from backend.app.services.report_service import ReportService
+            except ImportError:
+                from app.services.report_service import ReportService
+
+            report_service = ReportService(
+                session_repo=self.session_repo,
+                message_repo=self.message_repo,
+                llm_service=self.llm_service,
+            )
+            report_service.get_coaching_report(session_id)
+        except Exception:
+            logger.exception(
+                "Post-interaction report generation failed for session %s",
+                session_id,
+            )
+
         return SessionResponse(**updated)
 
     def delete_session(self, session_id: str) -> SessionDeleteResponse:

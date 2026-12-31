@@ -15,6 +15,41 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.getElementById('repSummary').textContent = r.conversation_summary || '—';
       document.getElementById('repEvalText').textContent = r.employee_evaluation || '—';
 
+      const breakdown = r.quality_breakdown || {};
+      const breakdownEl = document.getElementById('repBreakdown');
+      if (breakdownEl) {
+        breakdownEl.innerHTML = Object.entries(breakdown).map(([key, value]) =>
+          `<li>${escapeHTML(key.replaceAll('_', ' '))}: ${escapeHTML(String(value))}/100</li>`
+        ).join('') || '<li>Breakdown unavailable.</li>';
+      }
+
+      const turnsEl = document.getElementById('repSentimentTurns');
+      if (turnsEl) {
+        turnsEl.innerHTML = (r.per_turn_sentiment || []).map((item) =>
+          `<tr>
+            <td style="padding:8px;">${escapeHTML(String(item.turn_number ?? '—'))}</td>
+            <td style="padding:8px;">${escapeHTML(String(item.intent ?? '—'))}</td>
+            <td style="padding:8px;">${escapeHTML(String(item.emotion ?? '—'))}</td>
+            <td style="padding:8px;">${escapeHTML(String(item.frustration_level ?? '—'))}/10</td>
+            <td style="padding:8px;">${escapeHTML(String(item.satisfaction_trend ?? '—'))}</td>
+          </tr>`
+        ).join('') || '<tr><td colspan="5" style="padding:8px;">No turn analysis available.</td></tr>';
+      }
+
+      const escalationEl = document.getElementById('repEscalations');
+      if (escalationEl) {
+        escalationEl.innerHTML = (r.escalation_moments || []).map((item) =>
+          `<li>Turn ${escapeHTML(String(item.turn_number ?? '—'))} — Risk ${escapeHTML(String(item.risk_score ?? '—'))}/100 (${escapeHTML(String(item.risk_level ?? '—'))}): ${escapeHTML(String(item.reasoning ?? 'Risk signal detected'))}</li>`
+        ).join('') || '<li>No high-risk escalation moments recorded.</li>';
+      }
+
+      const recommendationsEl = document.getElementById('repRecommendations');
+      if (recommendationsEl) {
+        recommendationsEl.innerHTML = (r.recommendations || []).slice(0, 3).map((item) =>
+          `<li>${escapeHTML(String(item))}</li>`
+        ).join('') || '<li>No recommendations available.</li>';
+      }
+
       document.getElementById('repStrengths').innerHTML =
         (r.strengths || []).map((item) => `<li>${escapeHTML(item)}</li>`).join('') || '<li>None listed.</li>';
 

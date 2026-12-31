@@ -84,6 +84,47 @@
           </div>
           <p id="repEvalText" style="font-size:0.92rem; color:var(--text-primary);">—</p>
         </div>
+        <div class="form-grid" style="margin-bottom:20px;">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Quality Score Breakdown</h2>
+            </div>
+            <ul id="repBreakdown"></ul>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Escalation Moments</h2>
+            </div>
+            <ul id="repEscalations"></ul>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <h2 class="card-title">Customer Sentiment Across Turns</h2>
+          </div>
+          <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse;">
+              <thead>
+                <tr>
+                  <th style="text-align:left;padding:8px;">Turn</th>
+                  <th style="text-align:left;padding:8px;">Intent</th>
+                  <th style="text-align:left;padding:8px;">Emotion</th>
+                  <th style="text-align:left;padding:8px;">Frustration</th>
+                  <th style="text-align:left;padding:8px;">Trend</th>
+                </tr>
+              </thead>
+              <tbody id="repSentimentTurns"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header">
+            <h2 class="card-title">Personalized Coaching Recommendations</h2>
+          </div>
+          <ul id="repRecommendations"></ul>
+        </div>
 
         <div class="form-grid" style="margin-bottom:20px;">
           <div class="card">

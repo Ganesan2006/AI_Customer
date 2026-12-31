@@ -22,6 +22,11 @@ except ImportError:
     from app.llm.llm_service import LiveLLMService, get_llm_service
     from app.services.agent_errors import agent_failure_http_exception
 
+try:
+    from backend.app.supabase_client.turn_output_repo import TurnOutputRepository
+except ImportError:
+    from app.supabase_client.turn_output_repo import TurnOutputRepository
+
 logger = logging.getLogger("backend.app.services.report_service")
 
 
@@ -37,6 +42,7 @@ class ReportService:
         self.session_repo = session_repo or SessionRepository()
         self.message_repo = message_repo or MessageRepository()
         self.llm_service = llm_service or get_llm_service()
+        self.turn_output_repo = TurnOutputRepository()
 
     def get_coaching_report(self, session_id: str) -> CoachingReportResponse:
         session = self.session_repo.get_session(session_id)
@@ -63,7 +69,59 @@ class ReportService:
         report_dict = generated.model_dump()
         report_dict["session_id"] = session_id
 
-        # 3. Save to repository
+        # Task A: attach per-turn sentiment and escalation evidence.
+        try:
+            turn_outputs = self.turn_output_repo.list_for_session(session_id)
+        except Exception as exc:
+            logger.warning("Could not load per-turn agent outputs for report: %s", exc)
+            turn_outputs = []
+
+        sentiment_rows = []
+        escalation_rows = []
+
+        for row in turn_outputs:
+            analysis = row.get("turn_analysis") or {}
+            if isinstance(analysis, dict) and analysis:
+                sentiment_rows.append({
+                    "turn_number": row.get("turn_number"),
+                    "intent": analysis.get("intent", "other"),
+                    "emotion": analysis.get("emotion", "calm"),
+                    "frustration_level": analysis.get("frustration_level", 0),
+                    "satisfaction_trend": analysis.get("satisfaction_trend", "stable"),
+                })
+
+            risk = row.get("escalation_risk") or {}
+            if isinstance(risk, dict):
+                score = risk.get("risk_score", risk.get("llm_score", 0))
+                try:
+                    score = int(score or 0)
+                except (TypeError, ValueError):
+                    score = 0
+
+                if score >= 40 or risk.get("alert") is True:
+                    escalation_rows.append({
+                        "turn_number": row.get("turn_number"),
+                        "risk_score": max(0, min(100, score)),
+                        "risk_level": risk.get("risk_level", "medium"),
+                        "reasoning": risk.get("reasoning", ""),
+                        "signals": risk.get("contributing_signals", risk.get("triggers", [])),
+                    })
+
+        report_dict["per_turn_sentiment"] = sentiment_rows
+        report_dict["escalation_moments"] = escalation_rows
+
+        # Keep the coaching action list concise and personalized.
+        report_dict["recommendations"] = (report_dict.get("recommendations") or [])[:3]
+
+        # Keep only quality breakdown values actually supplied by the evaluator.
+        # An empty breakdown is preferable to invented component scores.
+        breakdown = report_dict.get("quality_breakdown") or {}
+        report_dict["quality_breakdown"] = {
+            str(k): max(0, min(100, int(v)))
+            for k, v in breakdown.items()
+        }
+
+        # 3. Save the completed report.
         saved = self.report_repo.create_report(report_dict)
         return CoachingReportResponse(**saved)
 
